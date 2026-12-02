@@ -12,7 +12,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "setup:tools": "node scripts/setup-tools.mjs",
-    "smoke": "node scripts/smoke-test.mjs"
+    "smoke": "node scripts/smoke-test.mjs",
+    "extension:icons": "node extension/scripts/generate-icons.mjs"
   },
   "dependencies": {
     "next": "16.5.0",

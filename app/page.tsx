@@ -18,7 +18,7 @@ import {
 export const metadata: Metadata = {
   title: "StickerBeat · Stickers para WhatsApp desde cualquier video",
   description:
-    "Convierte videos de YouTube, TikTok o Instagram en stickers para WhatsApp. Elige el momento exacto y descarga la fuente para sticker con sonido, el WebP y el clip MP4.",
+    "Convierte videos de YouTube, TikTok o Instagram en stickers para WhatsApp. Elige el momento exacto y envíalo con sonido desde WhatsApp Web o descarga la fuente para el móvil, el WebP y el clip MP4.",
   applicationName: "StickerBeat",
   keywords: [
     "sticker WhatsApp",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "StickerBeat · Stickers para WhatsApp desde cualquier video",
     description:
-      "Pega un enlace, recorta el momento y descarga la fuente para tu sticker con sonido, el WebP y el clip con audio.",
+      "Pega un enlace, recorta el momento y envía tu sticker con sonido nativo desde WhatsApp Web, o descarga la fuente para el móvil.",
     type: "website",
     locale: "es_ES",
   },
@@ -122,9 +122,9 @@ export default function Home() {
 
             <p className="hero-sub">
               Pega el enlace de YouTube, TikTok o Instagram, elige el momento
-              exacto y descarga tu sticker listo para enviar. Te damos la fuente
-              MP4 de 5 s para crear un sticker con sonido dentro de WhatsApp, el
-              WebP clásico y un clip con audio.
+              exacto y envíalo como sticker con sonido desde WhatsApp Web con
+              nuestra extensión. También te damos la fuente MP4 de 5 s para el
+              móvil, el WebP clásico y un clip con audio.
             </p>
 
             <div className="hero-actions">
@@ -139,9 +139,9 @@ export default function Home() {
             <div className="hero-note">
               <IconInfo size={15} />
               <span>
-                WhatsApp ya está desplegando stickers con sonido, pero se crean
-                dentro de la app. Te preparamos una fuente MP4 de 5 s con audio
-                y el WebP por separado.
+                WhatsApp Web no crea stickers con sonido por sí solo. La
+                extensión de StickerBeat envía el WebP y el audio como sticker
+                nativo; si prefieres el móvil, usa la fuente MP4 de 5 s.
               </span>
             </div>
 
@@ -203,11 +203,11 @@ export default function Home() {
               <span className="how-icon how-icon-3">
                 <IconWhatsApp size={22} />
               </span>
-              <h3>Descarga y comparte</h3>
+              <h3>Envía o descarga</h3>
               <p>
-                Obtén la fuente .mp4 de 5 s para el sticker con sonido, el
-                sticker .webp, el clip con audio y un GIF. Elige el camino según
-                tu versión de WhatsApp.
+                Con la extensión, manda el sticker con sonido nativo desde
+                WhatsApp Web. También obtienes la fuente .mp4 de 5 s para el
+                móvil, el sticker .webp, el clip con audio y un GIF.
               </p>
             </article>
           </div>
@@ -220,14 +220,15 @@ export default function Home() {
               <div>
                 <strong>¿Y el sonido?</strong>
                 <p>
-                  WhatsApp ya está desplegando stickers con sonido nativos.
-                  Descarga la fuente MP4 de 5 s, ábrela en Stickers → Crear y
-                  conserva el audio original. El WebP clásico sigue siendo mudo.
+                  En WhatsApp Web, la extensión envía el WebP con su audio
+                  Ogg/Opus como sticker nativo. En el móvil, descarga la fuente
+                  MP4 de 5 s, ábrela en Stickers → Crear y conserva el audio
+                  original.
                 </p>
               </div>
             </div>
             <span className="how-banner-badge">
-              <IconFilm size={15} /> Fuente + WebP
+              <IconFilm size={15} /> Web + móvil
             </span>
           </div>
         </section>

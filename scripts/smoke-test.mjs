@@ -6,8 +6,10 @@
  *   npm run smoke -- --video .data/test-source.mp4 --base http://localhost:3000
  *
  * Comprueba: health, subida, exportación (fuente con sonido + WebP + clip
- * MP4 + GIF), descarga de los archivos y soporte de HTTP Range en /api/media.
+ * MP4 + GIF), descarga de los archivos, par nativo WebP + Ogg/Opus con EXIF
+ * `sound-sha256` y soporte de HTTP Range en /api/media.
  */
+import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -36,6 +38,55 @@ function assert(condition, label, detail) {
 
 async function fetchWithTimeout(url, options = {}, ms = 30_000) {
   return fetch(url, { ...options, signal: AbortSignal.timeout(ms) });
+}
+
+function sha256Base64(bytes) {
+  return createHash("sha256").update(bytes).digest("base64");
+}
+
+/** Devuelve los chunks RIFF de un WebP con su contenido. */
+function webpChunks(buffer) {
+  const chunks = [];
+  if (buffer.toString("ascii", 0, 4) !== "RIFF") return chunks;
+  let offset = 12;
+  while (offset + 8 <= buffer.length) {
+    const fourcc = buffer.toString("ascii", offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    const end = start + size;
+    if (end > buffer.length) break;
+    chunks.push({ fourcc, data: buffer.subarray(start, end) });
+    offset = end + (size & 1);
+  }
+  return chunks;
+}
+
+/** Lee la etiqueta TIFF 0x5741 (JSON de WhatsApp) del bloque EXIF. */
+function readWhatsAppMetadata(exif) {
+  if (exif.length < 8) return null;
+  const little = exif.toString("ascii", 0, 2) === "II";
+  const u16 = (offset) => (little ? exif.readUInt16LE(offset) : exif.readUInt16BE(offset));
+  const u32 = (offset) => (little ? exif.readUInt32LE(offset) : exif.readUInt32BE(offset));
+  if (u16(2) !== 0x002a) return null;
+
+  const ifd = u32(4);
+  if (ifd + 2 > exif.length) return null;
+  const entries = u16(ifd);
+  for (let i = 0; i < entries; i += 1) {
+    const entry = ifd + 2 + i * 12;
+    if (entry + 12 > exif.length) return null;
+    if (u16(entry) !== 0x5741) continue;
+    const count = u32(entry + 4);
+    const valueOffset = u32(entry + 8);
+    const end = valueOffset + count;
+    if (end > exif.length) return null;
+    try {
+      return JSON.parse(exif.toString("utf8", valueOffset, end));
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 async function main() {
@@ -134,8 +185,11 @@ async function main() {
 
   // 5. Descarga de los archivos
   console.log("\n5. Archivos finales");
+  const downloaded = new Map();
   for (const [name, file] of Object.entries({
     soundSticker: result.soundSticker,
+    soundStickerWebp: result.soundStickerNative?.webp,
+    soundStickerAudio: result.soundStickerNative?.audio,
     sticker: result.sticker,
     clip: result.video,
     gif: result.gif,
@@ -143,6 +197,7 @@ async function main() {
     if (!file) continue;
     const response = await fetchWithTimeout(`${BASE}${file.url}`, {}, 120_000);
     const bytes = Buffer.from(await response.arrayBuffer());
+    downloaded.set(name, bytes);
     const typeOk = (response.headers.get("content-type") || "").startsWith(file.mime);
     assert(
       response.ok && bytes.length === file.bytes && typeOk,
@@ -158,9 +213,54 @@ async function main() {
     "El sticker tiene cabecera WebP"
   );
 
+  // 5b. Par nativo para WhatsApp Web
+  console.log("\n5b. Sticker nativo (WebP + Ogg/Opus)");
+  const native = result?.soundStickerNative;
+  assert(Boolean(native?.webp && native?.audio), "La exportación incluye el par nativo");
+  assert(native?.side === 512, "WebP nativo 512×512", `${native?.side}×${native?.side}`);
+  assert(
+    native?.seconds >= 1 && native?.seconds <= 5,
+    "Audio nativo entero entre 1 y 5 s",
+    `${native?.seconds} s`
+  );
+
+  const nativeWebp = downloaded.get("soundStickerWebp");
+  const nativeAudio = downloaded.get("soundStickerAudio");
+
+  if (nativeWebp && nativeAudio) {
+    assert(
+      nativeAudio.toString("ascii", 0, 4) === "OggS",
+      "El audio nativo es Ogg"
+    );
+    const opusHead = nativeAudio.indexOf(Buffer.from("OpusHead", "ascii"));
+    assert(opusHead > 0, "El audio contiene la cabecera OpusHead", `offset ${opusHead}`);
+
+    const chunks = webpChunks(nativeWebp);
+    const animated = chunks.some((chunk) => chunk.fourcc === "ANMF");
+    assert(animated, "El WebP nativo es animado");
+    assert(
+      webpChunks(nativeWebp).some((chunk) => chunk.fourcc === "EXIF"),
+      "El WebP nativo incluye EXIF"
+    );
+
+    const exif = chunks.find((chunk) => chunk.fourcc === "EXIF")?.data;
+    const metadata = exif ? readWhatsAppMetadata(exif) : null;
+    assert(Boolean(metadata), "El EXIF contiene la etiqueta 0x5741");
+    const expected = sha256Base64(nativeAudio);
+    assert(
+      metadata?.["sound-sha256"] === expected,
+      "sound-sha256 coincide con el audio",
+      metadata?.["sound-sha256"] ? `${metadata["sound-sha256"].slice(0, 12)}…` : ""
+    );
+    assert(
+      Array.isArray(metadata?.emojis) && typeof metadata?.["sticker-pack-id"] === "string",
+      "El EXIF trae emojis y sticker-pack-id"
+    );
+  }
+
   console.log(
     failures === 0
-      ? "\nTodo correcto. La app genera fuente con sonido, sticker, clip con audio y GIF.\n"
+      ? "\nTodo correcto. La app genera el sticker nativo (WebP + Ogg/Opus), la fuente móvil, el WebP, el clip con audio y el GIF.\n"
       : `\n${failures} comprobación(es) fallaron.\n`
   );
   process.exit(failures === 0 ? 0 : 1);

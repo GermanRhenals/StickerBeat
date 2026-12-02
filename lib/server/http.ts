@@ -5,6 +5,8 @@ export type ServeOptions = {
   contentType: string;
   downloadName?: string;
   cacheControl?: string;
+  /** Permite que la extensión de navegador lea el archivo desde otro origen. */
+  cors?: boolean;
 };
 
 function contentDisposition(name?: string): string {
@@ -30,6 +32,12 @@ export function serveFile(
     "Cache-Control": options.cacheControl ?? "private, max-age=3600",
     "X-Content-Type-Options": "nosniff",
   });
+
+  if (options.cors) {
+    headers.set("Access-Control-Allow-Origin", "*");
+    headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Range");
+  }
 
   const isHead = request.method === "HEAD";
   const range = request.headers.get("range");

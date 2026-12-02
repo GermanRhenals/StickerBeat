@@ -261,9 +261,9 @@ export function Editor({
           <div className="preview-note">
             <IconMusic size={15} />
             <span>
-              El WebP es <strong>mudo</strong>. Para un sticker con sonido,
-              WhatsApp toma hasta {MAX_SOUND_STICKER_DURATION} s de la fuente
-              MP4.
+              Generamos el <strong>WebP + audio nativo</strong> para WhatsApp Web
+              y una fuente MP4 de hasta {MAX_SOUND_STICKER_DURATION} s para el
+              creador del móvil.
             </span>
           </div>
         </div>
@@ -436,14 +436,15 @@ export function Editor({
                 <div className="progress-indeterminate" />
               </div>
               <p className="processing-tip">
-                Se genera la fuente para sticker con sonido, el WebP, el clip
-                MP4 y el GIF. No cierres esta pestaña.
+                Se genera el sticker con sonido para WhatsApp Web, la fuente
+                para el móvil, el WebP, el clip MP4 y el GIF. No cierres esta
+                pestaña.
               </p>
             </div>
           ) : (
             <p className="form-note center">
-              Fuente con sonido (5 s) + WebP + clip MP4 + GIF. Listo en unos
-              segundos.
+              Sticker con sonido para WhatsApp Web + fuente móvil (5 s) + WebP +
+              clip MP4 + GIF. Listo en unos segundos.
             </p>
           )}
         </div>

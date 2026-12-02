@@ -210,6 +210,61 @@ export function renderSoundSticker(options: RenderOptions) {
   return renderSquareVideo(options, SOUND_STICKER_SIZE);
 }
 
+/**
+ * Audio nativo del sticker: Ogg/Opus mono a 48 kHz. WhatsApp sube este archivo
+ * aparte del WebP y los une en el mensaje. Si el video no tiene audio, se
+ * genera un silencio para que el sticker siga siendo válido.
+ */
+export async function renderSoundAudio(
+  options: RenderOptions & { silent?: boolean }
+): Promise<{ file: string; bytes: number }> {
+  const args = ["-y"];
+
+  if (options.silent) {
+    args.push(
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=r=48000:cl=mono",
+      "-t",
+      num(options.duration)
+    );
+  } else {
+    args.push(
+      "-ss",
+      num(options.start),
+      "-i",
+      options.input,
+      "-t",
+      num(options.duration),
+      "-map",
+      "0:a:0"
+    );
+  }
+
+  args.push(
+    "-vn",
+    "-ac",
+    "1",
+    "-ar",
+    "48000",
+    "-c:a",
+    "libopus",
+    "-b:a",
+    "48k",
+    "-application",
+    "audio",
+    "-map_metadata",
+    "-1",
+    options.output
+  );
+
+  await runProcess(toolPath("ffmpeg"), args, { timeoutMs: 5 * 60_000 });
+
+  const info = await stat(options.output);
+  return { file: options.output, bytes: info.size };
+}
+
 export async function renderGif(options: RenderOptions): Promise<{
   file: string;
   bytes: number;

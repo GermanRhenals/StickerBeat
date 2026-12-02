@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   ExportFile,
   ExportResult,
@@ -29,12 +29,89 @@ type Props = {
 };
 
 type ShareState = { kind: "ok" | "error"; text: string } | null;
+type WebSendState = { kind: "pending" | "ok" | "error"; text: string } | null;
 
 const STICKER_WA_LIMIT = 500 * 1024;
 
 export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
   const [shareState, setShareState] = useState<ShareState>(null);
+  const [webState, setWebState] = useState<WebSendState>(null);
+  const [extensionReady, setExtensionReady] = useState(false);
   const base = slugify(asset.title) || "sticker";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const check = () => {
+      if (
+        !cancelled &&
+        document.documentElement.dataset.stickerbeatExtension === "1"
+      ) {
+        setExtensionReady(true);
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window) return;
+      const data = event.data as { source?: string; type?: string } | null;
+      if (data?.source === "stickerbeat-extension" && data.type === "ready") {
+        setExtensionReady(true);
+      }
+    };
+
+    check();
+    window.addEventListener("message", onMessage);
+    const timers = [
+      window.setTimeout(check, 400),
+      window.setTimeout(check, 1500),
+    ];
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("message", onMessage);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, []);
+
+  function sendToWhatsAppWeb() {
+    const native = result.soundStickerNative;
+    if (!native) {
+      setWebState({
+        kind: "error",
+        text: "No se generó el par WebP + audio para WhatsApp Web. Vuelve a exportar el sticker.",
+      });
+      return;
+    }
+    if (!extensionReady) {
+      setWebState({
+        kind: "error",
+        text: "Instala la extensión companion de StickerBeat (carpeta extension/) y recarga esta página.",
+      });
+      return;
+    }
+
+    const origin = window.location.origin;
+    window.postMessage(
+      {
+        source: "stickerbeat-page",
+        type: "prepare",
+        payload: {
+          jobId: result.jobId,
+          title: asset.title,
+          webpUrl: new URL(native.webp.url, origin).href,
+          audioUrl: new URL(native.audio.url, origin).href,
+          seconds: native.seconds,
+          side: native.side,
+          base: origin,
+        },
+      },
+      origin
+    );
+    setWebState({
+      kind: "pending",
+      text: "Abriendo WhatsApp Web con tu sticker. Elige el chat y pulsa «Enviar sticker» en el panel de StickerBeat.",
+    });
+  }
 
   async function shareFile(file: ExportFile, filename: string) {
     setShareState(null);
@@ -82,9 +159,9 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
         </span>
         <h2>Tu sticker está listo</h2>
         <p>
-          Descarga la fuente para crear un sticker con sonido dentro de
-          WhatsApp, el WebP clásico y el clip MP4 con audio. También incluimos un
-          GIF.
+          Envíalo como sticker con sonido desde WhatsApp Web con la extensión,
+          o descarga la fuente para el móvil, el WebP clásico y el clip MP4 con
+          audio. También incluimos un GIF.
         </p>
       </div>
 
@@ -117,7 +194,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
             <div className="result-body">
               <div className="result-title-row">
                 <h3>Sticker con sonido</h3>
-                <span className="result-kind">Nuevo</span>
+                <span className="result-kind">Móvil</span>
               </div>
               <p className="result-meta">
                 {result.soundSticker.width}×{result.soundSticker.height} ·{" "}
@@ -126,7 +203,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
                 {asset.hasAudio ? "audio original" : "sin audio original"}
               </p>
               <p className="result-ok">
-                <IconCheck size={14} /> Fuente lista para el creador de WhatsApp
+                <IconCheck size={14} /> Fuente para el creador de WhatsApp
               </p>
               <div className="result-actions">
                 <a
@@ -290,11 +367,113 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
           </div>
         </div>
 
+        {result.soundStickerNative ? (
+          <div className="wa-web">
+            <div className="wa-web-preview">
+              <img
+                src={result.soundStickerNative.webp.url}
+                alt="Vista previa del sticker con sonido"
+              />
+              <span className="result-badge badge-audio">
+                <IconMusic size={12} /> NATIVO
+              </span>
+            </div>
+            <div className="wa-web-body">
+              <div className="wa-web-title">
+                <strong>Enviar desde WhatsApp Web</strong>
+                <span
+                  className={`ext-status ${
+                    extensionReady ? "is-ready" : "is-missing"
+                  }`}
+                >
+                  {extensionReady ? "Extensión lista" : "Extensión no detectada"}
+                </span>
+              </div>
+              <p className="wa-web-copy">
+                La extensión sube el WebP y el audio Ogg/Opus por separado y los
+                envía como un sticker nativo con sonido. El MP4 que se adjunta
+                en el chat siempre llega como video; esta es la vía correcta
+                desde el navegador.
+              </p>
+              <div className="wa-web-meta">
+                <span>
+                  {result.soundStickerNative.side}×
+                  {result.soundStickerNative.side}
+                </span>
+                <span>{formatBytes(result.soundStickerNative.webp.bytes)}</span>
+                <span>{result.soundStickerNative.seconds} s de audio</span>
+              </div>
+              <audio
+                className="wa-web-audio"
+                controls
+                preload="metadata"
+                src={result.soundStickerNative.audio.url}
+              />
+              <div className="wa-web-actions">
+                <button
+                  type="button"
+                  className="button button-wa"
+                  onClick={sendToWhatsAppWeb}
+                  disabled={!extensionReady}
+                >
+                  <IconWhatsApp size={19} /> Abrir WhatsApp Web con este sticker
+                </button>
+                <a
+                  className="button button-secondary"
+                  href={`${result.soundStickerNative.webp.url}?download=1`}
+                  download={`sticker-con-sonido-${base}.webp`}
+                >
+                  <IconDownload size={18} /> Descargar WebP del sticker
+                </a>
+                <a
+                  className="button button-ghost"
+                  href={`${result.soundStickerNative.audio.url}?download=1`}
+                  download={`audio-sticker-${base}.ogg`}
+                >
+                  <IconDownload size={18} /> Descargar audio Ogg/Opus
+                </a>
+                {!extensionReady ? (
+                  <details className="ext-help">
+                    <summary>¿Cómo instalo la extensión?</summary>
+                    <ol>
+                      <li>
+                        Abre <code>chrome://extensions</code> y activa el modo
+                        desarrollador.
+                      </li>
+                      <li>
+                        Pulsa <em>Cargar descomprimida</em> y elige la carpeta{" "}
+                        <code>extension/</code> del proyecto.
+                      </li>
+                      <li>Recarga esta página y vuelve a pulsar el botón.</li>
+                    </ol>
+                  </details>
+                ) : null}
+              </div>
+              <p className="wa-web-copy">
+                El sticker nativo con sonido consta de estos dos archivos; no
+                adjuntes el MP4 directamente al chat, porque llegará como video.
+                En el móvil, usa la fuente MP4 con <em>Stickers → Crear</em>. En
+                WhatsApp Web, usa el botón de envío de StickerBeat.
+              </p>
+              {webState ? (
+                <p
+                  className={`share-message ${
+                    webState.kind === "error" ? "is-error" : ""
+                  }`}
+                  role="status"
+                >
+                  {webState.text}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         <div className="wa-grid">
           <div className="wa-option wa-option-primary">
             <span className="wa-step">1</span>
             <div>
-              <strong>Sticker con sonido (nativo)</strong>
+              <strong>Sticker con sonido (móvil)</strong>
               <ol>
                 <li>Descarga la fuente <code>.mp4</code>.</li>
                 <li>
@@ -329,30 +508,33 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
           <div className="wa-option">
             <span className="wa-step">3</span>
             <div>
-              <strong>Si tu cuenta aún no tiene sonido</strong>
+              <strong>Alternativa: como video</strong>
               <ol>
                 <li>Descarga el clip <code>.mp4</code>.</li>
                 <li>En el chat toca 📎 → <em>Video</em>.</li>
-                <li>Envíalo: se reproduce con su audio original.</li>
+                <li>
+                  Se reproduce con su audio, pero <em>no</em> es un sticker.
+                </li>
               </ol>
             </div>
           </div>
         </div>
 
         <p className="wa-note">
-          <IconInfo size={15} /> WhatsApp ya tiene stickers con sonido (en
-          despliegue gradual), pero se crean dentro de la app y el audio viaja
-          aparte del WebP. Los paquetes .webp de terceros todavía no pueden
-          incluir sonido. Si no ves <em>Crear</em> o el botón de audio,
-          actualiza WhatsApp o envía el clip como video.
+          <IconInfo size={15} /> En WhatsApp Web no existe un creador oficial de
+          stickers con sonido. La extensión de StickerBeat usa el envío nativo
+          (WebP + Ogg/Opus) desde el navegador. Es una herramienta no oficial:
+          puede dejar de funcionar cuando WhatsApp cambie y su uso corre por tu
+          cuenta. En el móvil también puedes usar <em>Stickers</em> →{" "}
+          <em>Crear</em> con la fuente MP4.
         </p>
 
         <button
           type="button"
-          className="button button-wa button-large"
+          className="button button-ghost button-large wa-video-button"
           onClick={() => void shareFile(result.video, `clip-${base}.mp4`)}
         >
-          <IconWhatsApp size={20} /> Compartir clip con sonido
+          <IconWhatsApp size={20} /> Compartir clip como video (no sticker)
         </button>
 
         {shareState ? (

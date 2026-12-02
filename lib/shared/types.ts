@@ -64,11 +64,25 @@ export type ExportFile = {
   duration: number;
 };
 
+/** Par nativo que usa la extensión para enviar un sticker con sonido desde WhatsApp Web. */
+export type NativeSoundSticker = {
+  /** WebP animado 512×512 con EXIF `sound-sha256`. */
+  webp: ExportFile;
+  /** Audio Ogg/Opus mono 48 kHz que WhatsApp sube por separado. */
+  audio: ExportFile;
+  /** Duración del audio en segundos (entero para WhatsApp). */
+  seconds: number;
+  /** Lado del WebP en píxeles. */
+  side: number;
+};
+
 export type ExportResult = {
   jobId: string;
   duration: number;
   /** Fuente MP4 de hasta 5 s para el creador de stickers con sonido de WhatsApp. */
   soundSticker?: ExportFile;
+  /** WebP + Ogg/Opus listos para enviar como sticker nativo desde WhatsApp Web. */
+  soundStickerNative?: NativeSoundSticker;
   sticker: ExportFile;
   video: ExportFile;
   gif?: ExportFile;

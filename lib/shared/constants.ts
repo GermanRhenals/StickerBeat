@@ -44,4 +44,9 @@ export const PLATFORMS = [
 
 export const STICKER_MIME = "image/webp";
 export const VIDEO_MIME = "video/mp4";
+export const AUDIO_MIME = "audio/ogg";
 export const GIF_MIME = "image/gif";
+
+/** Metadatos que se incrustan en el WebP del sticker con sonido. */
+export const SOUND_STICKER_PACK_NAME = "StickerBeat";
+export const SOUND_STICKER_PACK_PUBLISHER = "German Rhenals";

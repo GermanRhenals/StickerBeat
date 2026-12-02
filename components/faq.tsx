@@ -7,11 +7,15 @@ const FAQS = [
   },
   {
     q: "¿Por qué el archivo .webp no trae el audio?",
-    a: "Porque el audio no viaja dentro del WebP: un sticker con sonido son dos piezas (la imagen animada y un clip Ogg/Opus) que WhatsApp une en el mensaje. Los paquetes de stickers de terceros todavía no pueden incluir audio, así que el sonido se añade desde el creador de WhatsApp. StickerBeat te da la fuente MP4 de 5 s para ese flujo y el WebP para las apps de stickers. Si tu cuenta aún no tiene la función, envía el clip MP4 como video.",
+    a: "Porque el audio no viaja dentro del WebP: un sticker con sonido son dos piezas (la imagen animada y un clip Ogg/Opus) que WhatsApp une en el mensaje. StickerBeat genera ese par (WebP con EXIF sound-sha256 + Ogg/Opus) para la extensión de WhatsApp Web. El WebP clásico que descargas sigue siendo mudo y sirve para apps de stickers; los paquetes de terceros todavía no admiten audio.",
+  },
+  {
+    q: "¿Puedo enviar el sticker con sonido desde WhatsApp Web?",
+    a: "Sí, con la extensión companion incluida en la carpeta extension/ del proyecto. La cargas una vez en chrome://extensions con el modo desarrollador, creas el sticker en StickerBeat y pulsas «Abrir WhatsApp Web con este sticker». La extensión sube el WebP y el audio por separado y los envía con el mecanismo interno de WhatsApp, así que llega como sticker y no como video. Es una herramienta no oficial: puede romperse cuando WhatsApp actualice y su uso corre por tu cuenta.",
   },
   {
     q: "¿Cómo lo envío como sticker en WhatsApp?",
-    a: "Para el sticker con sonido: descarga la fuente .mp4, abre WhatsApp → Stickers → Crear, elige el video y conserva el audio original. Para el sticker clásico: descarga el .webp y ábrelo con una app como Sticker Maker o Sticker.ly, añádelo a un paquete y envíalo desde WhatsApp. WhatsApp no permite importar stickers .webp directamente desde la galería en todos los teléfonos.",
+    a: "En WhatsApp Web: instala la extensión, abre el chat de destino y pulsa «Enviar sticker» en el panel de StickerBeat. En el móvil: descarga la fuente .mp4, abre WhatsApp → Stickers → Crear, elige el video y conserva el audio original. Para el sticker clásico: descarga el .webp y ábrelo con una app como Sticker Maker o Sticker.ly, añádelo a un paquete y envíalo desde WhatsApp.",
   },
   {
     q: "¿Funciona con YouTube, TikTok e Instagram?",

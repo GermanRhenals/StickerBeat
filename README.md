@@ -1,13 +1,14 @@
 # StickerBeat
 
-Convierte videos de YouTube, TikTok, Instagram y otras plataformas en **stickers para WhatsApp**. Eliges el momento exacto con un timeline, ajustas el encuadre cuadrado y descargas:
+Convierte videos de YouTube, TikTok, Instagram y otras plataformas en **stickers para WhatsApp**. Eliges el momento exacto con un timeline, ajustas el encuadre cuadrado y obtienes:
 
-- **Fuente MP4 para sticker con sonido**: 512×512 px y hasta 5 s, con el audio original, para el creador nativo de WhatsApp.
+- **Sticker nativo para WhatsApp Web**: WebP animado 512×512 + audio Ogg/Opus de hasta 5 s, listo para la extensión companion.
+- **Fuente MP4 para sticker con sonido en el móvil**: 512×512 px y hasta 5 s, con el audio original, para el creador nativo de WhatsApp.
 - **Sticker WebP animado** de 512×512 px (el formato clásico de los paquetes de stickers).
 - **Clip MP4 cuadrado** de 720×720 con el **audio original**, para enviarlo como video.
 - **GIF** de 480×480, sin sonido.
 
-> **Sobre el sonido:** desde finales de 2026 WhatsApp despliega los stickers con sonido nativos, pero se crean dentro de la app. El audio no viaja dentro del WebP: WhatsApp une un WebP animado y un clip Ogg/Opus en el mismo mensaje. Los paquetes de stickers de terceros todavía no pueden incluir audio. StickerBeat te da una **fuente MP4 de 5 s** para usar en WhatsApp → Stickers → Crear, además del WebP clásico y el clip para enviar como video. La función está en despliegue gradual: si tu cuenta aún no la tiene, actualiza WhatsApp o usa el clip.
+> **Sobre el sonido:** desde finales de 2026 WhatsApp despliega los stickers con sonido nativos. El audio no viaja dentro del WebP: WhatsApp une un WebP animado y un clip Ogg/Opus en el mismo mensaje. En el móvil se crean con WhatsApp → Stickers → Crear. En WhatsApp Web no existe un creador oficial, así que el proyecto incluye una **extensión companion no oficial** que envía ese par WebP + Ogg/Opus como sticker nativo. Si prefieres no usar la extensión, tienes la fuente MP4 de 5 s para el móvil, el WebP clásico y el clip para enviar como video.
 
 La app corre 100 % en tu equipo: usa `yt-dlp` para obtener el video y `ffmpeg`/`ffprobe` para procesarlo. No se envían videos a servicios externos más allá de la descarga del video original.
 
@@ -58,11 +59,20 @@ Debe devolver `"ok": true` y la versión de `ffmpeg`, `ffprobe` y `yt-dlp`. La i
 
 1. **Elige el video**: pega un enlace público o sube un archivo (MP4, MOV, WebM, MKV, AVI u OGV).
 2. **Recorta el momento**: arrastra los bordes del timeline, elige una duración rápida, decide si rellena el cuadrado o ajusta el video completo y previsualiza el resultado.
-3. **Descarga y comparte**: fuente para sticker con sonido, WebP clásico, clip MP4 o GIF. En móviles compatibles, el botón de compartir abre el menú del sistema (Web Share API).
+3. **Envía o descarga**: manda el sticker con sonido desde WhatsApp Web con la extensión, o descarga la fuente para el móvil, el WebP clásico, el clip MP4 o el GIF. En móviles compatibles, el botón de compartir abre el menú del sistema (Web Share API).
 
 ### Enviar el sticker a WhatsApp
 
-**Sticker con sonido (nativo).** Si tu versión de WhatsApp ya muestra la opción:
+**WhatsApp Web (sticker con sonido nativo).** Es la vía para enviarlo desde el ordenador sin que llegue como video.
+
+1. Instala la extensión una vez: abre `chrome://extensions`, activa el **modo desarrollador**, pulsa **Cargar descomprimida** y elige la carpeta `extension/`. Más detalles en [`extension/README.md`](extension/README.md).
+2. Crea el sticker y pulsa **Abrir WhatsApp Web con este sticker** en la tarjeta de WhatsApp Web.
+3. Abre el chat de destino y pulsa **Enviar sticker** en el panel flotante de StickerBeat.
+4. El sticker llega con altavoz y suena al tocarlo, igual que uno creado en el móvil.
+
+> La extensión es **no oficial**: usa módulos internos de WhatsApp Web que pueden cambiar. Su uso podría incumplir los términos de WhatsApp y exponer la cuenta a una restricción. Si no quieres asumir ese riesgo, usa el flujo del móvil.
+
+**Sticker con sonido en el móvil.** Si tu versión de WhatsApp ya muestra la opción:
 
 1. Descarga la fuente `sticker-sonido-*.mp4` (512×512, hasta 5 s).
 2. Abre WhatsApp → **Stickers** → **Crear** y elige ese video de tu galería.
@@ -77,7 +87,12 @@ La opción **Crear** y el botón de audio están en despliegue gradual en Androi
 2. Ábrelo con una app de stickers como **Sticker Maker** o **Sticker.ly**.
 3. Añádelo a un paquete y envíalo desde WhatsApp.
 
-**Como video.** El **clip MP4** se envía directo desde el chat con el adjunto de video y conserva el audio. Es la alternativa si tu cuenta todavía no tiene stickers con sonido.
+**Archivos del sticker con sonido.** En los resultados puedes descargar el
+WebP nativo y el audio Ogg/Opus por separado. Son los dos componentes del
+mensaje nativo; adjuntarlos manualmente no los une como un sticker con sonido.
+Para el móvil, usa la fuente MP4 con el creador de stickers de WhatsApp.
+
+**Como video.** El **clip MP4** se envía directo desde el chat con el adjunto de video y conserva el audio. Es la alternativa si no quieres usar la extensión ni el creador del móvil, pero WhatsApp lo entrega como video, no como sticker.
 
 ## Límites y comportamiento
 
@@ -88,12 +103,14 @@ La opción **Crear** y el botón de audio están en despliegue gradual en Androi
 | Duración del sticker/clip | 10 segundos |
 | Selección mínima | 0,4 segundos |
 | Fuente para sticker con sonido | 512×512, hasta 5 s de audio original |
-| Sticker WebP | 512×512 px, objetivo ≤ 500 KB |
+| Sticker nativo (WhatsApp Web) | WebP 512×512 + Ogg/Opus mono 48 kHz, ≤ 5 s |
+| WebP con audio | 512×512 px, objetivo ≤ 500 KB (incluye EXIF) |
 | Clip MP4 | 720×720, H.264 + AAC |
 | GIF | 480×480, 12 fps |
 | Retención de archivos | 3 horas (limpieza automática) |
 
-- La fuente para sticker con sonido se recorta a 5 s porque es el máximo de audio original que WhatsApp admite en un sticker creado desde video. El WebP y el clip conservan la selección de hasta 10 s.
+- El sticker con sonido (nativo y fuente MP4) se recorta a 5 s porque es el máximo de audio original que WhatsApp admite en un sticker creado desde video. El WebP clásico y el clip conservan la selección de hasta 10 s.
+- Si el video no tiene audio, el sticker nativo se genera con un silencio válido y la app lo avisa.
 - Si el WebP supera el objetivo, la app reintenta con menos FPS y calidad, e incluso con un tamaño menor.
 - Los videos se normalizan a MP4 H.264/AAC para que el navegador pueda previsualizarlos y hacer *seek*.
 - La vista previa del servidor admite peticiones HTTP `Range`.
@@ -140,7 +157,7 @@ Si no se indica nada, la app busca las herramientas en `.tools/` y después en e
 | `GET`/`HEAD` | `/api/media/[id]` | Video normalizado, con soporte de `Range`. |
 | `GET`/`HEAD` | `/api/thumb/[id]` | Miniatura JPEG. |
 | `POST` | `/api/export` | `{ assetId, start, end, focusX, focusY, mode, fps }` → genera la fuente con sonido, el WebP, el clip y el GIF. |
-| `GET`/`HEAD` | `/api/output/[jobId]/[file]` | Descarga `sound-sticker.mp4`, `sticker.webp`, `clip.mp4` o `clip.gif`. Añade `?download=1` para forzar la descarga. |
+| `GET`/`HEAD` | `/api/output/[jobId]/[file]` | Descarga `sound-sticker.mp4`, `sound-sticker.webp`, `sound-sticker.ogg`, `sticker.webp`, `clip.mp4` o `clip.gif`. Añade `?download=1` para forzar la descarga. |
 
 Los errores devuelven `{ error, code, hint? }` con un mensaje en español y, cuando aplica, una pista para resolverlo.
 
@@ -160,6 +177,13 @@ scripts/
   setup-tools.mjs        Descarga yt-dlp y ffmpeg
   ensure-next-wasm.mjs   Fallback WASM para equipos con SWC bloqueado
   smoke-test.mjs         Prueba end-to-end contra un servidor local
+extension/
+  manifest.json          Extensión MV3 para WhatsApp Web
+  page.js                Puente con los módulos internos de WhatsApp
+  content.js             Panel flotante dentro de WhatsApp Web
+  stickerbeat.js         Puente con la página de StickerBeat
+  background.js          Descarga local y apertura de WhatsApp Web
+  README.md              Instalación y uso de la extensión
 .data/              Videos, miniaturas, assets y trabajos temporales (ignorado por git)
 .tools/             Binarios de ffmpeg/ffprobe/yt-dlp (ignorado por git)
 ```
@@ -217,7 +241,19 @@ Añade `.data/cookies.txt` o sube el video directamente. La app muestra un aviso
 
 **No veo “Crear” o el botón de audio en WhatsApp**
 
-Los stickers con sonido están en despliegue gradual. Actualiza WhatsApp desde la tienda oficial y revisa la bandeja de stickers dentro de un chat. Si tu cuenta todavía no tiene la función, descarga el clip MP4 y envíalo como video: conserva el audio y se reproduce al abrirlo. No instales versiones modificadas de WhatsApp.
+Los stickers con sonido están en despliegue gradual. Actualiza WhatsApp desde la tienda oficial y revisa la bandeja de stickers dentro de un chat. Si tu cuenta todavía no tiene la función, usa la extensión de WhatsApp Web o descarga el clip MP4 y envíalo como video: conserva el audio y se reproduce al abrirlo. No instales versiones modificadas de WhatsApp.
+
+**La app dice “Extensión no detectada”**
+
+Recarga la pestaña de StickerBeat después de instalar o actualizar la extensión. Comprueba que esté habilitada en `chrome://extensions` y que la página sea `http://localhost:3000` o `http://127.0.0.1:3000`. La extensión solo se activa en esos orígenes.
+
+**La extensión falla con “WhatsApp cambió: faltan …”**
+
+WhatsApp renombró o movió sus módulos internos. La extensión necesita una actualización; mientras tanto, usa el flujo del móvil con la fuente MP4. No es un error de tu sticker.
+
+**“No se pudo conectar con StickerBeat” en la extensión**
+
+El servidor local no está corriendo o cambió de puerto. Ejecuta `npm run dev` y vuelve a generar el sticker. Los archivos se borran a las 3 horas.
 
 **El sticker pesa más de 500 KB**
 
@@ -229,4 +265,4 @@ Creado y desarrollado por **German Rhenals** ([@GermanRhenals](https://github.co
 
 ## Aviso legal
 
-StickerBeat no está afiliado a WhatsApp, Meta, YouTube, TikTok ni a las demás plataformas mencionadas. WhatsApp es una marca de Meta Platforms, Inc. Usa la herramienta con contenido propio o con permiso.
+StickerBeat no está afiliado a WhatsApp, Meta, YouTube, TikTok ni a las demás plataformas mencionadas. WhatsApp es una marca de Meta Platforms, Inc. La extensión para WhatsApp Web es una herramienta no oficial que usa módulos internos del sitio; puede dejar de funcionar tras una actualización y su uso corre por cuenta de quien la instala. Usa la herramienta con contenido propio o con permiso.

@@ -8,12 +8,15 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import {
+  AUDIO_MIME,
+  GIF_MIME,
   MAX_SOUND_STICKER_DURATION,
   MAX_STICKER_DURATION,
   MIN_SELECTION,
+  SOUND_STICKER_PACK_NAME,
+  SOUND_STICKER_PACK_PUBLISHER,
   STICKER_MIME,
   VIDEO_MIME,
-  GIF_MIME,
 } from "@/lib/shared/constants";
 import { clamp } from "@/lib/shared/format";
 import type {
@@ -25,11 +28,18 @@ import { JOBS_DIR, MEDIA_DIR, isValidJobId } from "./paths";
 import {
   renderClip,
   renderGif,
+  renderSoundAudio,
   renderSoundSticker,
   renderSticker,
 } from "./ffmpeg";
 import { renderLimit } from "./queue";
 import { ProcessError } from "./tools";
+import {
+  buildSoundStickerMetadata,
+  buildStickerExif,
+  injectWebpExif,
+  sha256Base64,
+} from "./webp-exif";
 
 export type JobMeta = {
   jobId: string;
@@ -76,7 +86,7 @@ export async function createExportJob(
     }
     if (!asset.hasAudio) {
       warnings.push(
-        "Este video no tiene audio: el clip y la fuente para sticker saldrán en silencio. Puedes añadir un sonido desde WhatsApp."
+        "Este video no tiene audio: el sticker nativo y el clip saldrán en silencio. Puedes añadir un sonido desde WhatsApp."
       );
     } else if (duration > MAX_SOUND_STICKER_DURATION) {
       warnings.push(
@@ -115,6 +125,64 @@ export async function createExportJob(
         output: soundStickerFile,
       });
 
+      // Par nativo para WhatsApp Web: WebP + Ogg/Opus que WhatsApp une en el mensaje.
+      const soundAudioFile = path.join(dir, "sound-sticker.ogg");
+      const soundAudio = await renderSoundAudio({
+        ...options,
+        duration: soundDuration,
+        output: soundAudioFile,
+        silent: !asset.hasAudio,
+      });
+
+      const soundWebpFile = path.join(dir, "sound-sticker.webp");
+      let soundWebp: {
+        file: string;
+        bytes: number;
+        width: number;
+        height: number;
+      };
+
+      if (duration <= MAX_SOUND_STICKER_DURATION + 0.001) {
+        // El sticker principal ya dura lo mismo: reutilizarlo evita otra pasada.
+        const source = await readFile(stickerFile);
+        await writeFile(soundWebpFile, source);
+        soundWebp = {
+          file: soundWebpFile,
+          bytes: source.length,
+          width: sticker.width,
+          height: sticker.height,
+        };
+      } else {
+        soundWebp = await renderSticker(
+          { ...options, duration: soundDuration, output: soundWebpFile },
+          request.fps ?? 15
+        );
+      }
+
+      const audioBytes = await readFile(soundAudioFile);
+      const exif = buildStickerExif(
+        buildSoundStickerMetadata({
+          soundSha256: sha256Base64(audioBytes),
+          packName: SOUND_STICKER_PACK_NAME,
+          publisher: SOUND_STICKER_PACK_PUBLISHER,
+        })
+      );
+      const soundWebpBytes = injectWebpExif(
+        await readFile(soundWebpFile),
+        exif,
+        { side: soundWebp.width, animated: true }
+      );
+      await writeFile(soundWebpFile, soundWebpBytes);
+      soundWebp.bytes = soundWebpBytes.length;
+
+      if (soundWebp.bytes > 500 * 1024) {
+        warnings.push(
+          `El WebP del sticker con sonido pesa ${Math.round(
+            soundWebp.bytes / 1024
+          )} KB (máximo recomendado: 500 KB). Acorta la selección si WhatsApp lo rechaza.`
+        );
+      }
+
       const clipFile = path.join(dir, "clip.mp4");
       const clip = await renderClip({ ...options, output: clipFile });
 
@@ -140,6 +208,30 @@ export async function createExportJob(
           width: soundSticker.width,
           height: soundSticker.height,
           duration: soundDuration,
+        },
+        soundStickerNative: {
+          webp: {
+            label: "WebP con audio",
+            url: `${baseUrl}/sound-sticker.webp`,
+            bytes: soundWebp.bytes,
+            mime: STICKER_MIME,
+            ext: "webp",
+            width: soundWebp.width,
+            height: soundWebp.height,
+            duration: soundDuration,
+          },
+          audio: {
+            label: "Audio Ogg/Opus",
+            url: `${baseUrl}/sound-sticker.ogg`,
+            bytes: soundAudio.bytes,
+            mime: AUDIO_MIME,
+            ext: "ogg",
+            width: 0,
+            height: 0,
+            duration: soundDuration,
+          },
+          seconds: Math.max(1, Math.round(soundDuration)),
+          side: soundWebp.width,
         },
         sticker: {
           label: "Sticker para WhatsApp",
@@ -188,6 +280,14 @@ export async function createExportJob(
             bytes: soundSticker.bytes,
             mime: VIDEO_MIME,
           },
+          "sound-sticker.webp": {
+            bytes: soundWebp.bytes,
+            mime: STICKER_MIME,
+          },
+          "sound-sticker.ogg": {
+            bytes: soundAudio.bytes,
+            mime: AUDIO_MIME,
+          },
           "sticker.webp": { bytes: sticker.bytes, mime: STICKER_MIME },
           "clip.mp4": { bytes: clip.bytes, mime: VIDEO_MIME },
           ...(gif
@@ -208,6 +308,8 @@ export async function createExportJob(
 
 export const OUTPUT_FILES: Record<string, string> = {
   "sound-sticker.mp4": VIDEO_MIME,
+  "sound-sticker.webp": STICKER_MIME,
+  "sound-sticker.ogg": AUDIO_MIME,
   "sticker.webp": STICKER_MIME,
   "clip.mp4": VIDEO_MIME,
   "clip.gif": GIF_MIME,

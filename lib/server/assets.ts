@@ -113,16 +113,12 @@ async function makePlayable(
     return;
   }
 
-  await runProcess(
-    toolPath("ffmpeg"),
-    [
-      "-y",
-      "-i",
-      input,
-      "-map",
-      "0:v:0",
-      "-map",
-      "0:a:0?",
+  const args = ["-y", "-i", input, "-map", "0:v:0", "-map", "0:a:0?"];
+
+  if (compatibleVideo) {
+    args.push("-c:v", "copy");
+  } else {
+    args.push(
       "-vf",
       "scale=w='if(gte(iw,ih),min(1280,iw),-2)':h='if(gte(iw,ih),-2,min(1280,ih))',fps=30",
       "-c:v",
@@ -132,17 +128,18 @@ async function makePlayable(
       "-crf",
       "25",
       "-pix_fmt",
-      "yuv420p",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "128k",
-      "-movflags",
-      "+faststart",
-      output,
-    ],
-    { timeoutMs: 20 * 60_000 }
-  );
+      "yuv420p"
+    );
+  }
+
+  if (compatibleAudio) {
+    args.push("-c:a", "copy");
+  } else if (probe.hasAudio) {
+    args.push("-c:a", "aac", "-b:a", "128k");
+  }
+
+  args.push("-movflags", "+faststart", output);
+  await runProcess(toolPath("ffmpeg"), args, { timeoutMs: 20 * 60_000 });
 }
 
 async function makeThumbnail(
