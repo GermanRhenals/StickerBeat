@@ -10,6 +10,8 @@ export function useHealth(): { health: Health | null; failed: boolean } {
 
   useEffect(() => {
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
 
     if (!API_CONFIGURED) {
       setFailed(true);
@@ -18,20 +20,32 @@ export function useHealth(): { health: Health | null; failed: boolean } {
       };
     }
 
-    fetch(apiUrl("/api/health"))
-      .then((response) => {
+    async function checkHealth() {
+      try {
+        const response = await fetch(apiUrl("/api/health"), {
+          cache: "no-store",
+          signal: AbortSignal.timeout(75_000),
+        });
         if (!response.ok) throw new Error("health");
-        return response.json() as Promise<Health>;
-      })
-      .then((data) => {
-        if (!cancelled) setHealth(data);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
+        const data = (await response.json()) as Health;
+        if (!cancelled) {
+          setHealth(data);
+          setFailed(false);
+        }
+      } catch {
+        if (cancelled) return;
+        setFailed(true);
+        const delay = Math.min(30_000, 3_000 * 2 ** attempt);
+        attempt += 1;
+        retryTimer = setTimeout(checkHealth, delay);
+      }
+    }
+
+    void checkHealth();
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, []);
 

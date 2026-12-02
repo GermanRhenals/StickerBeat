@@ -94,3 +94,8 @@ export type ApiError = {
   code?: string;
   hint?: string;
 };
+
+export type ResolveJobStatus =
+  | { state: "processing" }
+  | { state: "completed"; asset: PublicAsset }
+  | { state: "failed"; error: ApiError };

@@ -5,11 +5,15 @@ import type { Health, PublicAsset } from "@/lib/shared/types";
 import { MAX_UPLOAD_BYTES } from "@/lib/shared/constants";
 import { formatBytes } from "@/lib/shared/format";
 import {
+  ApiClientError,
   API_CONFIGURED,
+  getJson,
+  IS_STATIC_EXPORT,
   postForm,
   postJson,
   toErrorMessage,
 } from "@/lib/client/api";
+import type { ResolveJobStatus } from "@/lib/shared/types";
 import {
   IconAlert,
   IconArrowRight,
@@ -97,15 +101,43 @@ export function SourceForm({
       if (text) {
         setUrl(text.trim());
         urlInputRef.current?.focus();
+        onError(null);
+      } else {
+        onError({ message: "El portapapeles no contiene un enlace de texto." });
       }
     } catch {
       urlInputRef.current?.focus();
+      onError({
+        message:
+          "No se pudo leer el portapapeles. Haz clic en el campo y pega con Ctrl+V.",
+      });
+    }
+  }
+
+  async function resolveUrl(input: string): Promise<PublicAsset> {
+    const { jobId } = await postJson<{ jobId: string }>("/api/resolve", {
+      url: input,
+    });
+    let delay = 1_500;
+
+    while (true) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      const status = await getJson<ResolveJobStatus>(`/api/resolve/${jobId}`);
+      if (status.state === "completed") return status.asset;
+      if (status.state === "failed") {
+        throw new ApiClientError(
+          status.error.error,
+          status.error.code,
+          status.error.hint
+        );
+      }
+      delay = Math.min(5_000, delay + 500);
     }
   }
 
   async function submitUrl(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || !API_CONFIGURED) return;
+    if (busy || !API_CONFIGURED || !health || !ytdlpOk || !ffmpegOk) return;
     if (!url.trim()) {
       onError({ message: "Pega un enlace de video para continuar." });
       urlInputRef.current?.focus();
@@ -115,10 +147,7 @@ export function SourceForm({
     onError(null);
     onBusy("resolve");
     try {
-      const data = await postJson<{ asset: PublicAsset }>("/api/resolve", {
-        url: url.trim(),
-      });
-      onAsset(data.asset);
+      onAsset(await resolveUrl(url.trim()));
     } catch (error) {
       const info = toErrorMessage(error);
       onError(info);
@@ -164,14 +193,33 @@ export function SourceForm({
 
   return (
     <div className="source">
+      {API_CONFIGURED && !health && !healthFailed ? (
+        <div className="alert alert-warn" role="status">
+          <IconAlert size={18} />
+          <div>
+            <strong>Conectando con el servidor…</strong>
+            <p>
+              El backend gratuito puede tardar un momento en iniciar. La página
+              volverá a comprobarlo automáticamente.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {health && !ffmpegOk ? (
         <div className="alert alert-error" role="alert">
           <IconAlert size={18} />
           <div>
-            <strong>Falta ffmpeg en este equipo.</strong>
+            <strong>
+              {IS_STATIC_EXPORT
+                ? "Falta ffmpeg en el servidor de StickerBeat."
+                : "Falta ffmpeg en este equipo."}
+            </strong>
             <p>
-              Abre una terminal en la carpeta del proyecto y ejecuta{" "}
-              <code>npm run setup:tools</code>. Después recarga la página.
+              {IS_STATIC_EXPORT
+                ? "El backend no puede procesar videos ahora. Inténtalo más tarde."
+                : <>Abre una terminal en la carpeta del proyecto y ejecuta{" "}
+                  <code>npm run setup:tools</code>. Después recarga la página.</>}
             </p>
           </div>
         </div>
@@ -183,8 +231,10 @@ export function SourceForm({
           <div>
             <strong>yt-dlp no está disponible.</strong>
             <p>
-              Puedes subir un video desde tu dispositivo, o ejecutar{" "}
-              <code>npm run setup:tools</code> para habilitar enlaces.
+              {IS_STATIC_EXPORT
+                ? "El servicio de enlaces no está disponible en este momento. Inténtalo más tarde."
+                : <>Puedes subir un video desde tu dispositivo, o ejecutar{" "}
+                  <code>npm run setup:tools</code> para habilitar enlaces.</>}
             </p>
           </div>
         </div>
@@ -208,9 +258,9 @@ export function SourceForm({
           <div>
             <strong>No se pudo comprobar el entorno.</strong>
             <p>
-              Intenta recargar. En GitHub Pages, verifica que el backend HTTPS
-              esté en línea y permita el origen de esta página; en local,
-              revisa la terminal del servidor.
+              {IS_STATIC_EXPORT
+                ? "Estamos intentando reconectar automáticamente con el backend. Mantén esta página abierta y vuelve a intentar en unos segundos."
+                : "Intenta recargar y revisa la terminal del servidor local."}
             </p>
           </div>
         </div>
@@ -257,7 +307,10 @@ export function SourceForm({
               spellCheck={false}
               placeholder="https://youtube.com/watch?v=…"
               value={url}
-              onChange={(event) => setUrl(event.target.value)}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                onError(null);
+              }}
               disabled={Boolean(busy)}
             />
             <button
@@ -288,7 +341,11 @@ export function SourceForm({
             type="submit"
             className="button button-primary button-large"
             disabled={
-              !API_CONFIGURED || Boolean(busy) || Boolean(health && !ffmpegOk)
+              !API_CONFIGURED ||
+              Boolean(busy) ||
+              !health ||
+              !ffmpegOk ||
+              !ytdlpOk
             }
           >
             {busy === "resolve" ? (

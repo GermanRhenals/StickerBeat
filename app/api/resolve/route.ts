@@ -1,6 +1,6 @@
-import { createAssetFromUrl, toPublicAsset } from "@/lib/server/assets";
 import { apiError } from "@/lib/server/errors";
 import { pruneExpiredSoon } from "@/lib/server/prune";
+import { startResolveJob } from "@/lib/server/resolve-jobs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,8 +29,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const asset = await createAssetFromUrl(body.url);
-    return Response.json({ asset: toPublicAsset(asset) });
+    const jobId = startResolveJob(body.url);
+    return Response.json({ jobId }, { status: 202 });
   } catch (error) {
     return apiError(error, "No se pudo preparar el video.");
   }

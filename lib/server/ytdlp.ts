@@ -114,7 +114,11 @@ export function mapYtDlpError(error: unknown): ProcessError {
     if (raw.includes("private video") || raw.includes("this video is private")) {
       return new ProcessError("El video es privado.", "PRIVATE", error.stderr);
     }
-    if (raw.includes("video unavailable") || raw.includes("has been removed")) {
+    if (
+      raw.includes("video unavailable") ||
+      raw.includes("video is unavailable") ||
+      raw.includes("has been removed")
+    ) {
       return new ProcessError(
         "El video no está disponible (borrado o bloqueado por región).",
         "UNAVAILABLE",

@@ -49,6 +49,12 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+export async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(apiUrl(url));
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as T;
+}
+
 export async function postForm<T>(url: string, form: FormData): Promise<T> {
   const response = await fetch(apiUrl(url), { method: "POST", body: form });
   if (!response.ok) throw await parseError(response);
@@ -62,6 +68,12 @@ export function toErrorMessage(error: unknown): {
 } {
   if (error instanceof ApiClientError) {
     return { message: error.message, code: error.code, hint: error.hint };
+  }
+  if (error instanceof TypeError && error.message === "Failed to fetch") {
+    return {
+      message:
+        "No se pudo conectar con el servidor. Puede estar iniciando; espera unos segundos y vuelve a intentarlo.",
+    };
   }
   if (error instanceof Error) return { message: error.message };
   return { message: "Ocurrió un error inesperado." };
