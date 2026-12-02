@@ -225,16 +225,25 @@ El workflow `.github/workflows/pages.yml` habilita GitHub Pages y publica la
 interfaz estática de `pages-site/` en
 `https://germanrhenals.github.io/StickerBeat/`. Para configurarlo:
 
-1. Si GitHub no permite que el workflow habilite Pages, abre **Settings →
-   Pages** y selecciona **GitHub Actions** como origen de publicación.
-2. En **Settings → Secrets and variables → Actions → Variables**, crea
-   `STICKERBEAT_API_URL` con el origen HTTPS del backend (por ejemplo,
-   `https://api.ejemplo.com`, sin rutas ni barra final). Cada push a `main`
-   vuelve a compilar y publicar la web.
-3. Despliega este proyecto como servidor Node en un host separado con
-   `ffmpeg`, `ffprobe`, `yt-dlp` y disco escribible. Configura
-   `STICKERBEAT_ALLOWED_ORIGIN=https://germanrhenals.github.io` antes de
-   compilar el backend para permitir llamadas desde Pages.
+1. En Render, crea un **Blueprint** desde este repositorio. Render usará
+   `render.yaml` y `Dockerfile` para desplegar el backend con Node, FFmpeg y
+   yt-dlp. El Blueprint configura CORS para el dominio de Pages.
+2. Cuando el servicio termine de desplegarse, abre
+   `https://<tu-servicio>.onrender.com/api/health`; debe responder
+   `"ok": true`.
+3. En los ajustes del repositorio de GitHub, abre **Settings → Secrets and
+   variables → Actions → Variables** y crea `STICKERBEAT_API_URL` con el
+   origen del servicio de Render, por ejemplo
+   `https://stickerbeat-api.onrender.com`, sin rutas ni barra final.
+4. En **Actions**, vuelve a ejecutar **Deploy StickerBeat to GitHub Pages**.
+   El workflow pasa `STICKERBEAT_API_URL` al build como
+   `NEXT_PUBLIC_API_URL`.
+
+El Blueprint usa el plan gratuito de Render para pruebas: puede dormirse por
+inactividad y tardar en responder; FFmpeg también puede quedarse corto de
+recursos. El disco temporal no es persistente, lo cual es suficiente para
+probar la generación, pero los archivos se pierden al reiniciar el servicio.
+Para un uso confiable, cambia el servicio a un plan con recursos adecuados.
 
 GitHub Pages no ejecuta las rutas `/api`, `yt-dlp` ni FFmpeg. Sin
 `STICKERBEAT_API_URL`, la página se publica pero deshabilita la creación de

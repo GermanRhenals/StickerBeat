@@ -1,0 +1,10 @@
+.git
+.next
+.tools
+.data
+node_modules
+out
+pages-site/out
+.env*
+*.log
+*.tsbuildinfo

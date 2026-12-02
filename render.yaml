@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: stickerbeat-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: STICKERBEAT_ALLOWED_ORIGIN
+        value: https://germanrhenals.github.io
+      - key: DATA_DIR
+        value: /tmp/stickerbeat
