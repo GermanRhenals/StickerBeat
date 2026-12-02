@@ -1,0 +1,31 @@
+{
+  "name": "stickerbeat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convierte videos de YouTube, TikTok y más en stickers para WhatsApp (y clips con sonido).",
+  "scripts": {
+    "predev": "node scripts/ensure-next-wasm.mjs",
+    "dev": "next dev --webpack",
+    "prebuild": "node scripts/ensure-next-wasm.mjs",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "setup:tools": "node scripts/setup-tools.mjs",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@next/swc-wasm-nodejs": "16.5.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

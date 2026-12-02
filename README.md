@@ -1,0 +1,228 @@
+# StickerBeat
+
+Convierte videos de YouTube, TikTok, Instagram y otras plataformas en **stickers para WhatsApp**. Eliges el momento exacto con un timeline, ajustas el encuadre cuadrado y descargas:
+
+- **Fuente MP4 para sticker con sonido**: 512×512 px y hasta 5 s, con el audio original, para el creador nativo de WhatsApp.
+- **Sticker WebP animado** de 512×512 px (el formato clásico de los paquetes de stickers).
+- **Clip MP4 cuadrado** de 720×720 con el **audio original**, para enviarlo como video.
+- **GIF** de 480×480, sin sonido.
+
+> **Sobre el sonido:** desde finales de 2026 WhatsApp despliega los stickers con sonido nativos, pero se crean dentro de la app. El audio no viaja dentro del WebP: WhatsApp une un WebP animado y un clip Ogg/Opus en el mismo mensaje. Los paquetes de stickers de terceros todavía no pueden incluir audio. StickerBeat te da una **fuente MP4 de 5 s** para usar en WhatsApp → Stickers → Crear, además del WebP clásico y el clip para enviar como video. La función está en despliegue gradual: si tu cuenta aún no la tiene, actualiza WhatsApp o usa el clip.
+
+La app corre 100 % en tu equipo: usa `yt-dlp` para obtener el video y `ffmpeg`/`ffprobe` para procesarlo. No se envían videos a servicios externos más allá de la descarga del video original.
+
+---
+
+## Requisitos
+
+- **Node.js 20.9 o superior** (probado con Node 24).
+- **Windows, macOS o Linux**.
+- Espacio en disco para los videos temporales y las herramientas (unos 150 MB para ffmpeg).
+
+`yt-dlp` y `ffmpeg` se pueden instalar automáticamente en la carpeta `.tools/`.
+
+## Puesta en marcha
+
+```bash
+# 1. Instala las dependencias de Node
+npm install
+
+# 2. Descarga yt-dlp + ffmpeg/ffprobe en .tools/
+npm run setup:tools
+
+# 3. Arranca el servidor de desarrollo
+npm run dev
+```
+
+Abre <http://localhost:3000>.
+
+En macOS/Linux, `setup:tools` descarga `yt-dlp` pero espera que `ffmpeg` y `ffprobe` estén en el `PATH`:
+
+```bash
+# macOS
+brew install ffmpeg
+
+# Debian/Ubuntu
+sudo apt install ffmpeg
+```
+
+### Comprobar que todo está listo
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+Debe devolver `"ok": true` y la versión de `ffmpeg`, `ffprobe` y `yt-dlp`. La interfaz muestra un aviso si falta alguna herramienta.
+
+## Cómo se usa
+
+1. **Elige el video**: pega un enlace público o sube un archivo (MP4, MOV, WebM, MKV, AVI u OGV).
+2. **Recorta el momento**: arrastra los bordes del timeline, elige una duración rápida, decide si rellena el cuadrado o ajusta el video completo y previsualiza el resultado.
+3. **Descarga y comparte**: fuente para sticker con sonido, WebP clásico, clip MP4 o GIF. En móviles compatibles, el botón de compartir abre el menú del sistema (Web Share API).
+
+### Enviar el sticker a WhatsApp
+
+**Sticker con sonido (nativo).** Si tu versión de WhatsApp ya muestra la opción:
+
+1. Descarga la fuente `sticker-sonido-*.mp4` (512×512, hasta 5 s).
+2. Abre WhatsApp → **Stickers** → **Crear** y elige ese video de tu galería.
+3. Toca el botón de audio y conserva el **audio original**.
+4. Envía el sticker. Llega silenciado y el destinatario lo escucha al tocar el altavoz; el audio se repite hasta 3 veces.
+
+La opción **Crear** y el botón de audio están en despliegue gradual en Android e iOS. Los paquetes de stickers de terceros siguen sin admitir audio: el sonido solo se añade desde el creador de WhatsApp.
+
+**Sticker clásico (WebP).** WhatsApp no importa archivos `.webp` directamente desde la galería en todos los teléfonos. El flujo habitual es:
+
+1. Descarga el `.webp`.
+2. Ábrelo con una app de stickers como **Sticker Maker** o **Sticker.ly**.
+3. Añádelo a un paquete y envíalo desde WhatsApp.
+
+**Como video.** El **clip MP4** se envía directo desde el chat con el adjunto de video y conserva el audio. Es la alternativa si tu cuenta todavía no tiene stickers con sonido.
+
+## Límites y comportamiento
+
+| Elemento | Límite |
+| --- | --- |
+| Video de origen | 30 minutos |
+| Archivo subido | 150 MB |
+| Duración del sticker/clip | 10 segundos |
+| Selección mínima | 0,4 segundos |
+| Fuente para sticker con sonido | 512×512, hasta 5 s de audio original |
+| Sticker WebP | 512×512 px, objetivo ≤ 500 KB |
+| Clip MP4 | 720×720, H.264 + AAC |
+| GIF | 480×480, 12 fps |
+| Retención de archivos | 3 horas (limpieza automática) |
+
+- La fuente para sticker con sonido se recorta a 5 s porque es el máximo de audio original que WhatsApp admite en un sticker creado desde video. El WebP y el clip conservan la selección de hasta 10 s.
+- Si el WebP supera el objetivo, la app reintenta con menos FPS y calidad, e incluso con un tamaño menor.
+- Los videos se normalizan a MP4 H.264/AAC para que el navegador pueda previsualizarlos y hacer *seek*.
+- La vista previa del servidor admite peticiones HTTP `Range`.
+- La app limita a 2 descargas y 2 renders simultáneos para no saturar el equipo.
+
+## Plataformas compatibles
+
+YouTube, TikTok, Instagram, Facebook, X/Twitter, Vimeo, Dailymotion, Reddit, Twitch y Streamable. Solo se aceptan enlaces de esos dominios; el resto se rechaza con un error claro.
+
+Algunas plataformas bloquean las descargas automáticas o piden iniciar sesión. En ese caso:
+
+- Usa la pestaña **Subir video** y carga el archivo desde tu dispositivo.
+- O exporta las cookies de tu navegador en formato Netscape y guárdalas en `.data/cookies.txt`.
+
+```text
+.data/cookies.txt   # formato Netscape, generado con una extensión tipo "Get cookies.txt"
+```
+
+También puedes indicar otra ruta con `YTDLP_COOKIES_FILE`.
+
+> Usa solo videos propios, con licencia libre o para los que tengas permiso. Respeta las condiciones de cada plataforma.
+
+## Configuración
+
+Copia `.env.example` a `.env.local` si necesitas cambiar rutas:
+
+| Variable | Descripción |
+| --- | --- |
+| `DATA_DIR` | Carpeta de datos temporales (por defecto `.data`). |
+| `FFMPEG_PATH` | Ruta explícita a `ffmpeg`. |
+| `FFPROBE_PATH` | Ruta explícita a `ffprobe`. |
+| `YTDLP_PATH` | Ruta explícita a `yt-dlp`. |
+| `YTDLP_COOKIES_FILE` | Ruta a un archivo de cookies en formato Netscape. |
+
+Si no se indica nada, la app busca las herramientas en `.tools/` y después en el `PATH`.
+
+## API
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/health` | Estado de las herramientas y límites. |
+| `POST` | `/api/resolve` | `{ "url": "..." }` → descarga y prepara el video. |
+| `POST` | `/api/upload` | `multipart/form-data` con el campo `file`. |
+| `GET`/`HEAD` | `/api/media/[id]` | Video normalizado, con soporte de `Range`. |
+| `GET`/`HEAD` | `/api/thumb/[id]` | Miniatura JPEG. |
+| `POST` | `/api/export` | `{ assetId, start, end, focusX, focusY, mode, fps }` → genera la fuente con sonido, el WebP, el clip y el GIF. |
+| `GET`/`HEAD` | `/api/output/[jobId]/[file]` | Descarga `sound-sticker.mp4`, `sticker.webp`, `clip.mp4` o `clip.gif`. Añade `?download=1` para forzar la descarga. |
+
+Los errores devuelven `{ error, code, hint? }` con un mensaje en español y, cuando aplica, una pista para resolverlo.
+
+## Estructura del proyecto
+
+```text
+app/
+  api/              Rutas HTTP (health, resolve, upload, media, thumb, export, output)
+  page.tsx          Landing + estudio
+  globals.css       Sistema de diseño
+components/         Interfaz del estudio (formulario, editor, timeline, resultados)
+lib/
+  client/           Cliente HTTP del navegador
+  server/           yt-dlp, ffmpeg, assets, jobs, cola, limpieza, errores
+  shared/           Tipos, constantes y utilidades comunes
+scripts/
+  setup-tools.mjs        Descarga yt-dlp y ffmpeg
+  ensure-next-wasm.mjs   Fallback WASM para equipos con SWC bloqueado
+  smoke-test.mjs         Prueba end-to-end contra un servidor local
+.data/              Videos, miniaturas, assets y trabajos temporales (ignorado por git)
+.tools/             Binarios de ffmpeg/ffprobe/yt-dlp (ignorado por git)
+```
+
+## Pruebas
+
+```bash
+# Chequeo de tipos
+npm run typecheck
+
+# Compilación de producción
+npm run build
+
+# Prueba end-to-end con el servidor ya arrancado
+npm run smoke
+```
+
+`npm run smoke` usa `.data/test-source.mp4` o la ruta que pases con `--video`. Si no existe, genera uno de prueba con `ffmpeg`:
+
+```bash
+mkdir -p .data
+.tools/ffmpeg -y -f lavfi -i "testsrc2=size=720x1280:rate=30" \
+  -f lavfi -i "sine=frequency=440:sample_rate=44100" -t 4 \
+  -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 128k \
+  .data/test-source.mp4
+```
+
+## Producción
+
+```bash
+npm run build
+npm start
+```
+
+Notas importantes:
+
+- Necesita un servidor Node con **disco escribible** y procesos de larga duración; no es apto para funciones serverless con límites estrictos de tiempo.
+- Ajusta `DATA_DIR` a un volumen persistente si quieres conservar la caché temporal. Aun así, los archivos se borran a las 3 horas.
+- Si despliegas detrás de un proxy, permite subidas de hasta 150 MB y tiempos de espera amplios para `/api/resolve` y `/api/export`.
+- Mantén `yt-dlp` actualizado (`npm run setup:tools -- --force`) cuando alguna plataforma cambie.
+
+## Solución de problemas
+
+**`Failed to load SWC binary for win32/x64` en Windows**
+
+Smart App Control (o un antivirus) puede bloquear el binario nativo de SWC que usa Next.js. El proyecto incluye un fallback WASM oficial: `predev` y `prebuild` copian `@next/swc-wasm-nodejs` dentro de `node_modules/next/wasm` y los scripts arrancan con `--webpack`. No elimines ese fallback sin comprobar que el binario nativo vuelve a funcionar.
+
+**`No se encontró "ffmpeg"`**
+
+Ejecuta `npm run setup:tools` o define `FFMPEG_PATH`/`FFPROBE_PATH`. Después recarga la página.
+
+**La plataforma pide verificación anti-bots o inicio de sesión**
+
+Añade `.data/cookies.txt` o sube el video directamente. La app muestra un aviso y cambia a la pestaña de subida cuando detecta este caso.
+
+**No veo “Crear” o el botón de audio en WhatsApp**
+
+Los stickers con sonido están en despliegue gradual. Actualiza WhatsApp desde la tienda oficial y revisa la bandeja de stickers dentro de un chat. Si tu cuenta todavía no tiene la función, descarga el clip MP4 y envíalo como video: conserva el audio y se reproduce al abrirlo. No instales versiones modificadas de WhatsApp.
+
+**El sticker pesa más de 500 KB**
+
+Acorta la selección, baja los FPS o elige una zona con menos movimiento. La app ya reintenta automáticamente con menor calidad, pero WhatsApp puede rechazar archivos que superen su límite.
+
+## Aviso legal
+
+StickerBeat no está afiliado a WhatsApp, Meta, YouTube, TikTok ni a las demás plataformas mencionadas. WhatsApp es una marca de Meta Platforms, Inc. Usa la herramienta con contenido propio o con permiso.
