@@ -1005,7 +1005,7 @@ button {
     transform 0.2s ease;
 }
 
-.dropzone:hover,
+.dropzone:not(.is-disabled):hover,
 .dropzone.is-dragging {
   border-color: rgba(198, 255, 74, 0.5);
   background: rgba(198, 255, 74, 0.045);
@@ -1018,6 +1018,11 @@ button {
 .dropzone.is-busy {
   cursor: progress;
   opacity: 0.75;
+}
+
+.dropzone.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .dropzone strong {

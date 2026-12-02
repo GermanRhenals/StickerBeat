@@ -10,7 +10,7 @@ Convierte videos de YouTube, TikTok, Instagram y otras plataformas en **stickers
 
 > **Sobre el sonido:** desde finales de 2026 WhatsApp despliega los stickers con sonido nativos. El audio no viaja dentro del WebP: WhatsApp une un WebP animado y un clip Ogg/Opus en el mismo mensaje. En el móvil se crean con WhatsApp → Stickers → Crear. En WhatsApp Web no existe un creador oficial, así que el proyecto incluye una **extensión companion no oficial** que envía ese par WebP + Ogg/Opus como sticker nativo. Si prefieres no usar la extensión, tienes la fuente MP4 de 5 s para el móvil, el WebP clásico y el clip para enviar como video.
 
-La app corre 100 % en tu equipo: usa `yt-dlp` para obtener el video y `ffmpeg`/`ffprobe` para procesarlo. No se envían videos a servicios externos más allá de la descarga del video original.
+En modo local, `yt-dlp` y `ffmpeg` procesan los videos en tu equipo. Si usas la web publicada en GitHub Pages, el navegador envía el enlace o el archivo al backend Node que configures; GitHub Pages solo aloja la interfaz estática.
 
 ---
 
@@ -144,6 +144,7 @@ Copia `.env.example` a `.env.local` si necesitas cambiar rutas:
 | `FFPROBE_PATH` | Ruta explícita a `ffprobe`. |
 | `YTDLP_PATH` | Ruta explícita a `yt-dlp`. |
 | `YTDLP_COOKIES_FILE` | Ruta a un archivo de cookies en formato Netscape. |
+| `STICKERBEAT_ALLOWED_ORIGIN` | Origen de la web que puede llamar la API (se aplica al compilar el backend). |
 
 Si no se indica nada, la app busca las herramientas en `.tools/` y después en el `PATH`.
 
@@ -217,6 +218,29 @@ mkdir -p .data
 npm run build
 npm start
 ```
+
+## Despliegue en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` publica la interfaz estática de
+`pages-site/` en `https://germanrhenals.github.io/StickerBeat/`. Para activarlo:
+
+1. En GitHub, abre **Settings → Pages** y selecciona **GitHub Actions** como
+   origen de publicación.
+2. En **Settings → Secrets and variables → Actions → Variables**, crea
+   `STICKERBEAT_API_URL` con el origen HTTPS del backend (por ejemplo,
+   `https://api.ejemplo.com`, sin rutas ni barra final). Cada push a `main`
+   vuelve a compilar y publicar la web.
+3. Despliega este proyecto como servidor Node en un host separado con
+   `ffmpeg`, `ffprobe`, `yt-dlp` y disco escribible. Configura
+   `STICKERBEAT_ALLOWED_ORIGIN=https://germanrhenals.github.io` antes de
+   compilar el backend para permitir llamadas desde Pages.
+
+GitHub Pages no ejecuta las rutas `/api`, `yt-dlp` ni FFmpeg. Sin
+`STICKERBEAT_API_URL`, la página se publica pero deshabilita la creación de
+stickers y muestra que falta conectar el backend. Los enlaces y archivos que se
+procesan desde Pages se envían al backend configurado; no se procesan solo en
+el navegador. La extensión de WhatsApp Web incluida sigue limitada a la app
+local y requiere configuración adicional para el sitio publicado.
 
 Notas importantes:
 

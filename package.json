@@ -9,6 +9,8 @@
     "dev": "next dev --webpack",
     "prebuild": "node scripts/ensure-next-wasm.mjs",
     "build": "next build --webpack",
+    "prebuild:pages": "node scripts/ensure-next-wasm.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "setup:tools": "node scripts/setup-tools.mjs",

@@ -7,6 +7,7 @@ import {
   MAX_STICKER_DURATION,
   MIN_SELECTION,
 } from "@/lib/shared/constants";
+import { apiUrl } from "@/lib/client/api";
 import { clamp, formatDuration } from "@/lib/shared/format";
 import { Timeline } from "./timeline";
 import {
@@ -211,8 +212,8 @@ export function Editor({
             <video
               ref={videoRef}
               className="preview-video"
-              src={asset.src}
-              poster={asset.poster}
+              src={apiUrl(asset.src)}
+              poster={asset.poster ? apiUrl(asset.poster) : undefined}
               preload="metadata"
               playsInline
               muted={muted}

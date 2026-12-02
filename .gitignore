@@ -3,7 +3,9 @@
 
 # next.js
 /.next/
+**/.next/
 /out/
+/pages-site/out/
 next-env.d.ts
 *.tsbuildinfo
 

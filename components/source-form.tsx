@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import type { Health, PublicAsset } from "@/lib/shared/types";
 import { MAX_UPLOAD_BYTES } from "@/lib/shared/constants";
 import { formatBytes } from "@/lib/shared/format";
-import { postForm, postJson, toErrorMessage } from "@/lib/client/api";
+import {
+  API_CONFIGURED,
+  postForm,
+  postJson,
+  toErrorMessage,
+} from "@/lib/client/api";
 import {
   IconAlert,
   IconArrowRight,
@@ -100,7 +105,7 @@ export function SourceForm({
 
   async function submitUrl(event: React.FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !API_CONFIGURED) return;
     if (!url.trim()) {
       onError({ message: "Pega un enlace de video para continuar." });
       urlInputRef.current?.focus();
@@ -126,7 +131,7 @@ export function SourceForm({
   }
 
   async function uploadFile(file: File) {
-    if (busy) return;
+    if (busy || !API_CONFIGURED) return;
 
     if (!file.type.startsWith("video/") && !/\.(mp4|m4v|mov|webm|mkv|avi|ogv)$/i.test(file.name)) {
       onError({ message: "Ese archivo no parece ser un video." });
@@ -185,12 +190,28 @@ export function SourceForm({
         </div>
       ) : null}
 
-      {healthFailed ? (
+      {!API_CONFIGURED ? (
+        <div className="alert alert-warn" role="status">
+          <IconAlert size={18} />
+          <div>
+            <strong>Falta conectar el backend de procesamiento.</strong>
+            <p>
+              GitHub Pages solo aloja esta web estática. Configura
+              NEXT_PUBLIC_API_URL con la URL HTTPS del servidor Node para
+              habilitar videos y stickers.
+            </p>
+          </div>
+        </div>
+      ) : healthFailed ? (
         <div className="alert alert-warn" role="status">
           <IconAlert size={18} />
           <div>
             <strong>No se pudo comprobar el entorno.</strong>
-            <p>Intenta recargar la página o revisar la terminal del servidor.</p>
+            <p>
+              Intenta recargar. En GitHub Pages, verifica que el backend HTTPS
+              esté en línea y permita el origen de esta página; en local,
+              revisa la terminal del servidor.
+            </p>
           </div>
         </div>
       ) : null}
@@ -266,7 +287,9 @@ export function SourceForm({
           <button
             type="submit"
             className="button button-primary button-large"
-            disabled={Boolean(busy) || Boolean(health && !ffmpegOk)}
+            disabled={
+              !API_CONFIGURED || Boolean(busy) || Boolean(health && !ffmpegOk)
+            }
           >
             {busy === "resolve" ? (
               <>
@@ -289,27 +312,35 @@ export function SourceForm({
           <div
             className={`dropzone${dragging ? " is-dragging" : ""}${
               busy === "upload" ? " is-busy" : ""
-            }`}
-            onClick={() => !busy && fileInputRef.current?.click()}
+            }${!API_CONFIGURED ? " is-disabled" : ""}`}
+            onClick={() =>
+              API_CONFIGURED && !busy && fileInputRef.current?.click()
+            }
             onKeyDown={(event) => {
-              if ((event.key === "Enter" || event.key === " ") && !busy) {
+              if (
+                API_CONFIGURED &&
+                (event.key === "Enter" || event.key === " ") &&
+                !busy
+              ) {
                 event.preventDefault();
                 fileInputRef.current?.click();
               }
             }}
             onDragOver={(event) => {
               event.preventDefault();
-              if (!busy) setDragging(true);
+              if (API_CONFIGURED && !busy) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
               event.preventDefault();
               setDragging(false);
+              if (!API_CONFIGURED) return;
               const file = event.dataTransfer.files?.[0];
               if (file) void uploadFile(file);
             }}
             role="button"
-            tabIndex={0}
+            tabIndex={API_CONFIGURED ? 0 : -1}
+            aria-disabled={!API_CONFIGURED}
             aria-label="Subir un archivo de video"
           >
             <span className="dropzone-icon">
@@ -327,6 +358,7 @@ export function SourceForm({
               type="file"
               accept="video/*,.mkv,.avi,.ogv"
               hidden
+              disabled={!API_CONFIGURED}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) void uploadFile(file);

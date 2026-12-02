@@ -7,6 +7,7 @@ import type {
   PublicAsset,
 } from "@/lib/shared/types";
 import { formatBytes, formatDuration, slugify } from "@/lib/shared/format";
+import { apiUrl, IS_STATIC_EXPORT } from "@/lib/client/api";
 import {
   IconAlert,
   IconArrowLeft,
@@ -38,6 +39,8 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
   const [webState, setWebState] = useState<WebSendState>(null);
   const [extensionReady, setExtensionReady] = useState(false);
   const base = slugify(asset.title) || "sticker";
+  const outputUrl = (file: ExportFile) => apiUrl(file.url);
+  const extensionAvailable = !IS_STATIC_EXPORT && extensionReady;
 
   useEffect(() => {
     let cancelled = false;
@@ -82,10 +85,12 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
       });
       return;
     }
-    if (!extensionReady) {
+    if (!extensionAvailable) {
       setWebState({
         kind: "error",
-        text: "Instala la extensión companion de StickerBeat (carpeta extension/) y recarga esta página.",
+        text: IS_STATIC_EXPORT
+          ? "El envío con la extensión aún no está habilitado para GitHub Pages. Descarga el WebP y el audio Ogg/Opus por separado."
+          : "Instala la extensión companion de StickerBeat (carpeta extension/) y recarga esta página.",
       });
       return;
     }
@@ -98,8 +103,8 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
         payload: {
           jobId: result.jobId,
           title: asset.title,
-          webpUrl: new URL(native.webp.url, origin).href,
-          audioUrl: new URL(native.audio.url, origin).href,
+          webpUrl: new URL(outputUrl(native.webp), origin).href,
+          audioUrl: new URL(outputUrl(native.audio), origin).href,
           seconds: native.seconds,
           side: native.side,
           base: origin,
@@ -116,7 +121,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
   async function shareFile(file: ExportFile, filename: string) {
     setShareState(null);
     try {
-      const response = await fetch(file.url);
+      const response = await fetch(outputUrl(file));
       if (!response.ok) throw new Error("fetch");
       const blob = await response.blob();
       const share = new File([blob], filename, { type: file.mime });
@@ -181,7 +186,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
           <article className="result-card result-card-sound">
             <div className="result-preview video-preview">
               <video
-                src={result.soundSticker.url}
+                src={outputUrl(result.soundSticker)}
                 controls
                 loop
                 playsInline
@@ -208,7 +213,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
               <div className="result-actions">
                 <a
                   className="button button-primary"
-                  href={`${result.soundSticker.url}?download=1`}
+                  href={`${outputUrl(result.soundSticker)}?download=1`}
                   download={`sticker-sonido-${base}.mp4`}
                 >
                   <IconDownload size={18} /> Descargar
@@ -235,7 +240,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
         <article className="result-card">
           <div className="result-preview checker">
             {/* WebP animado */}
-            <img src={result.sticker.url} alt="Vista previa del sticker animado" />
+            <img src={outputUrl(result.sticker)} alt="Vista previa del sticker animado" />
             <span className="result-badge">WEBP</span>
           </div>
           <div className="result-body">
@@ -259,7 +264,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
             <div className="result-actions">
               <a
                 className="button button-secondary"
-                href={`${result.sticker.url}?download=1`}
+                href={`${outputUrl(result.sticker)}?download=1`}
                 download={`sticker-${base}.webp`}
               >
                 <IconDownload size={18} /> Descargar
@@ -280,7 +285,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
         <article className="result-card result-card-video">
           <div className="result-preview video-preview">
             <video
-              src={result.video.url}
+              src={outputUrl(result.video)}
               controls
               loop
               playsInline
@@ -306,7 +311,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
             <div className="result-actions">
               <a
                 className="button button-secondary"
-                href={`${result.video.url}?download=1`}
+                href={`${outputUrl(result.video)}?download=1`}
                 download={`clip-${base}.mp4`}
               >
                 <IconDownload size={18} /> Descargar
@@ -327,7 +332,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
         {result.gif ? (
           <article className="result-card result-card-gif">
             <div className="result-preview">
-              <img src={result.gif.url} alt="Vista previa del GIF" />
+              <img src={outputUrl(result.gif)} alt="Vista previa del GIF" />
               <span className="result-badge">GIF</span>
             </div>
             <div className="result-body">
@@ -345,7 +350,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
               <div className="result-actions">
                 <a
                   className="button button-ghost"
-                  href={`${result.gif.url}?download=1`}
+                  href={`${outputUrl(result.gif)}?download=1`}
                   download={`clip-${base}.gif`}
                 >
                   <IconDownload size={18} /> Descargar
@@ -371,7 +376,7 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
           <div className="wa-web">
             <div className="wa-web-preview">
               <img
-                src={result.soundStickerNative.webp.url}
+                src={outputUrl(result.soundStickerNative.webp)}
                 alt="Vista previa del sticker con sonido"
               />
               <span className="result-badge badge-audio">
@@ -383,10 +388,14 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
                 <strong>Enviar desde WhatsApp Web</strong>
                 <span
                   className={`ext-status ${
-                    extensionReady ? "is-ready" : "is-missing"
+                    extensionAvailable ? "is-ready" : "is-missing"
                   }`}
                 >
-                  {extensionReady ? "Extensión lista" : "Extensión no detectada"}
+                  {extensionAvailable
+                    ? "Extensión lista"
+                    : IS_STATIC_EXPORT
+                      ? "No disponible en Pages"
+                      : "Extensión no detectada"}
                 </span>
               </div>
               <p className="wa-web-copy">
@@ -407,32 +416,37 @@ export function ResultPanel({ result, asset, onReset, onEdit }: Props) {
                 className="wa-web-audio"
                 controls
                 preload="metadata"
-                src={result.soundStickerNative.audio.url}
+                src={outputUrl(result.soundStickerNative.audio)}
               />
               <div className="wa-web-actions">
                 <button
                   type="button"
                   className="button button-wa"
                   onClick={sendToWhatsAppWeb}
-                  disabled={!extensionReady}
+                  disabled={!extensionAvailable}
                 >
                   <IconWhatsApp size={19} /> Abrir WhatsApp Web con este sticker
                 </button>
                 <a
                   className="button button-secondary"
-                  href={`${result.soundStickerNative.webp.url}?download=1`}
+                  href={`${outputUrl(result.soundStickerNative.webp)}?download=1`}
                   download={`sticker-con-sonido-${base}.webp`}
                 >
                   <IconDownload size={18} /> Descargar WebP del sticker
                 </a>
                 <a
                   className="button button-ghost"
-                  href={`${result.soundStickerNative.audio.url}?download=1`}
+                  href={`${outputUrl(result.soundStickerNative.audio)}?download=1`}
                   download={`audio-sticker-${base}.ogg`}
                 >
                   <IconDownload size={18} /> Descargar audio Ogg/Opus
                 </a>
-                {!extensionReady ? (
+                {IS_STATIC_EXPORT ? (
+                  <p className="mini-help">
+                    El envío directo con la extensión está disponible en la
+                    versión local, no en GitHub Pages.
+                  </p>
+                ) : !extensionReady ? (
                   <details className="ext-help">
                     <summary>¿Cómo instalo la extensión?</summary>
                     <ol>

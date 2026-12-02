@@ -18,7 +18,7 @@ import {
 export const metadata: Metadata = {
   title: "StickerBeat · Stickers para WhatsApp desde cualquier video",
   description:
-    "Convierte videos de YouTube, TikTok o Instagram en stickers para WhatsApp. Elige el momento exacto y envíalo con sonido desde WhatsApp Web o descarga la fuente para el móvil, el WebP y el clip MP4.",
+    "Convierte videos de YouTube, TikTok o Instagram en stickers para WhatsApp. Elige el momento exacto y descarga la fuente para el móvil, el WebP, el audio y el clip MP4.",
   applicationName: "StickerBeat",
   keywords: [
     "sticker WhatsApp",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "StickerBeat · Stickers para WhatsApp desde cualquier video",
     description:
-      "Pega un enlace, recorta el momento y envía tu sticker con sonido nativo desde WhatsApp Web, o descarga la fuente para el móvil.",
+      "Pega un enlace, recorta el momento y genera un sticker con sonido para WhatsApp Web o el móvil.",
     type: "website",
     locale: "es_ES",
   },
@@ -122,9 +122,9 @@ export default function Home() {
 
             <p className="hero-sub">
               Pega el enlace de YouTube, TikTok o Instagram, elige el momento
-              exacto y envíalo como sticker con sonido desde WhatsApp Web con
-              nuestra extensión. También te damos la fuente MP4 de 5 s para el
-              móvil, el WebP clásico y un clip con audio.
+              exacto y descarga la fuente MP4 de 5 s para el móvil, el WebP
+              clásico y un clip con audio. En modo local, también puedes
+              enviarlo desde WhatsApp Web con la extensión companion.
             </p>
 
             <div className="hero-actions">
@@ -168,8 +168,8 @@ export default function Home() {
             <span className="eyebrow">Así de simple</span>
             <h2>Tres pasos. Cero complicaciones.</h2>
             <p>
-              Todo ocurre en tu equipo: la app procesa el video con ffmpeg de
-              forma local, sin subirlo a servicios externos.
+              En modo local, el video se procesa en tu equipo. Desde GitHub
+              Pages se envía al backend Node configurado para crear los archivos.
             </p>
           </div>
 
@@ -205,9 +205,9 @@ export default function Home() {
               </span>
               <h3>Envía o descarga</h3>
               <p>
-                Con la extensión, manda el sticker con sonido nativo desde
-                WhatsApp Web. También obtienes la fuente .mp4 de 5 s para el
-                móvil, el sticker .webp, el clip con audio y un GIF.
+                En modo local, la extensión manda el sticker con sonido nativo
+                desde WhatsApp Web. También obtienes la fuente .mp4 de 5 s para
+                el móvil, el sticker .webp, el clip con audio y un GIF.
               </p>
             </article>
           </div>
@@ -220,10 +220,10 @@ export default function Home() {
               <div>
                 <strong>¿Y el sonido?</strong>
                 <p>
-                  En WhatsApp Web, la extensión envía el WebP con su audio
-                  Ogg/Opus como sticker nativo. En el móvil, descarga la fuente
-                  MP4 de 5 s, ábrela en Stickers → Crear y conserva el audio
-                  original.
+                  En modo local, la extensión envía el WebP con su audio
+                  Ogg/Opus como sticker nativo en WhatsApp Web. En el móvil,
+                  descarga la fuente MP4 de 5 s, ábrela en Stickers → Crear y
+                  conserva el audio original.
                 </p>
               </div>
             </div>
