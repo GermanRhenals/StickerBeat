@@ -221,11 +221,12 @@ npm start
 
 ## Despliegue en GitHub Pages
 
-El workflow `.github/workflows/pages.yml` publica la interfaz estática de
-`pages-site/` en `https://germanrhenals.github.io/StickerBeat/`. Para activarlo:
+El workflow `.github/workflows/pages.yml` habilita GitHub Pages y publica la
+interfaz estática de `pages-site/` en
+`https://germanrhenals.github.io/StickerBeat/`. Para configurarlo:
 
-1. En GitHub, abre **Settings → Pages** y selecciona **GitHub Actions** como
-   origen de publicación.
+1. Si GitHub no permite que el workflow habilite Pages, abre **Settings →
+   Pages** y selecciona **GitHub Actions** como origen de publicación.
 2. En **Settings → Secrets and variables → Actions → Variables**, crea
    `STICKERBEAT_API_URL` con el origen HTTPS del backend (por ejemplo,
    `https://api.ejemplo.com`, sin rutas ni barra final). Cada push a `main`
