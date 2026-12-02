@@ -31,9 +31,9 @@ const HINTS: Record<string, string> = {
   TOOL_NOT_FOUND:
     "Ejecuta `npm run setup:tools` en la carpeta del proyecto para instalar ffmpeg y yt-dlp.",
   BOT_CHECK:
-    "YouTube/TikTok a veces bloquean descargas automáticas. Sube un archivo de cookies (`.data/cookies.txt`) o usa la opción de subir el video desde tu dispositivo.",
+    "La plataforma bloqueó la descarga automática desde el servidor gratuito. Cambia a «Subir video» para continuar.",
   LOGIN_REQUIRED:
-    "Puedes exportar las cookies de tu navegador con una extensión (formato Netscape) y guardarlas en `.data/cookies.txt`.",
+    "Este enlace requiere una sesión iniciada que el backend no puede usar. Sube el video desde tu dispositivo o prueba otro enlace público.",
   TOO_LONG: "Recorta el video antes de subirlo o usa un enlace a un fragmento más corto.",
   UNAVAILABLE: "Comprueba que el video sea público y que el enlace funcione en tu navegador.",
 };
