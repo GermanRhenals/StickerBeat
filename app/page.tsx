@@ -248,6 +248,16 @@ export default function Home() {
             <p className="footer-tech">
               <IconImage size={15} /> Next.js · ffmpeg · yt-dlp
             </p>
+            <p className="footer-credit">
+              Creado y desarrollado por{" "}
+              <a
+                href="https://github.com/GermanRhenals"
+                target="_blank"
+                rel="noreferrer"
+              >
+                German Rhenals
+              </a>
+            </p>
             <p className="footer-legal">
               Usa solo contenido propio o con permiso. No estamos afiliados a
               WhatsApp, Meta, YouTube ni TikTok.

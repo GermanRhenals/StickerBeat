@@ -223,6 +223,10 @@ Los stickers con sonido están en despliegue gradual. Actualiza WhatsApp desde l
 
 Acorta la selección, baja los FPS o elige una zona con menos movimiento. La app ya reintenta automáticamente con menor calidad, pero WhatsApp puede rechazar archivos que superen su límite.
 
+## Autor
+
+Creado y desarrollado por **German Rhenals** ([@GermanRhenals](https://github.com/GermanRhenals)).
+
 ## Aviso legal
 
 StickerBeat no está afiliado a WhatsApp, Meta, YouTube, TikTok ni a las demás plataformas mencionadas. WhatsApp es una marca de Meta Platforms, Inc. Usa la herramienta con contenido propio o con permiso.

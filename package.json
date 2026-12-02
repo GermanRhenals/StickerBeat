@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Convierte videos de YouTube, TikTok y más en stickers para WhatsApp (y clips con sonido).",
+  "author": "German Rhenals (https://github.com/GermanRhenals)",
   "scripts": {
     "predev": "node scripts/ensure-next-wasm.mjs",
     "dev": "next dev --webpack",
