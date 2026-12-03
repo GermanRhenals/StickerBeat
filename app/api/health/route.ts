@@ -11,27 +11,53 @@ import { ensureDataDirs } from "@/lib/server/paths";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-let cache: { at: number; value: Health } | null = null;
+/**
+ * `yt-dlp --version` puede tardar decenas de segundos en una CPU pequeña.
+ * Lo comprobamos en segundo plano y respondemos de inmediato: el health check
+ * del hosting no debe depender de un proceso externo lento.
+ */
+let ytdlpCheck: { at: number; version?: string } | null = null;
+let ytdlpPending: Promise<void> | null = null;
+
+function refreshYtDlp(): void {
+  if (ytdlpPending) return;
+  ytdlpPending = toolVersion("yt-dlp")
+    .then((version) => {
+      ytdlpCheck = { at: Date.now(), version };
+    })
+    .catch(() => {
+      ytdlpCheck = { at: Date.now(), version: undefined };
+    })
+    .finally(() => {
+      ytdlpPending = null;
+    });
+}
 
 export async function GET() {
-  if (cache && Date.now() - cache.at < 60_000) {
-    return Response.json(cache.value);
-  }
-
   ensureDataDirs();
 
-  const [ffmpeg, ffprobe, ytdlp] = await Promise.all([
+  if (!ytdlpCheck || Date.now() - ytdlpCheck.at > 60_000) {
+    void refreshYtDlp();
+  }
+
+  const [ffmpeg, ffprobe] = await Promise.all([
     toolVersion("ffmpeg"),
     toolVersion("ffprobe"),
-    toolVersion("yt-dlp"),
   ]);
+
+  const ytdlp = ytdlpCheck?.version;
+  const ytdlpChecked = Boolean(ytdlpCheck);
 
   const value: Health = {
     ok: Boolean(ffmpeg && ffprobe),
     tools: {
       ffmpeg: { ok: Boolean(ffmpeg), version: ffmpeg },
       ffprobe: { ok: Boolean(ffprobe), version: ffprobe },
-      ytdlp: { ok: Boolean(ytdlp), version: ytdlp },
+      ytdlp: {
+        // Antes de la primera comprobación no bloqueamos la respuesta.
+        ok: ytdlpChecked ? Boolean(ytdlp) : true,
+        version: ytdlp,
+      },
     },
     limits: {
       maxSourceDuration: MAX_SOURCE_DURATION,
@@ -40,12 +66,6 @@ export async function GET() {
       stickerTargetBytes: STICKER_TARGET_BYTES,
     },
   };
-
-  // Solo cacheamos un estado completamente sano: si el usuario instala las
-  // herramientas con el servidor arrancado, el siguiente chequeo las detecta.
-  if (value.ok && ytdlp) {
-    cache = { at: Date.now(), value };
-  }
 
   return Response.json(value);
 }
