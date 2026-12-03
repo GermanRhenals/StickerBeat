@@ -99,3 +99,8 @@ export type ResolveJobStatus =
   | { state: "processing" }
   | { state: "completed"; asset: PublicAsset }
   | { state: "failed"; error: ApiError };
+
+export type ExportJobStatus =
+  | { state: "processing" }
+  | { state: "completed"; result: ExportResult }
+  | { state: "failed"; error: ApiError };

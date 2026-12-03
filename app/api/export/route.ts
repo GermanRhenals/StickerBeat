@@ -1,7 +1,6 @@
 import { getAsset } from "@/lib/server/assets";
 import { apiError } from "@/lib/server/errors";
-import { createExportJob } from "@/lib/server/jobs";
-import { ProcessError } from "@/lib/server/tools";
+import { startExportJob } from "@/lib/server/export-jobs";
 import { pruneExpiredSoon } from "@/lib/server/prune";
 import type { CropMode, ExportRequest } from "@/lib/shared/types";
 
@@ -68,7 +67,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await createExportJob(asset, {
+    const jobId = startExportJob(asset, {
       assetId,
       start,
       end,
@@ -77,11 +76,8 @@ export async function POST(request: Request) {
       mode: mode as CropMode,
       fps,
     });
-    return Response.json({ result });
+    return Response.json({ jobId }, { status: 202 });
   } catch (error) {
-    if (error instanceof ProcessError) {
-      return apiError(error, "No se pudo generar el sticker.");
-    }
     return apiError(error, "No se pudo generar el sticker.");
   }
 }

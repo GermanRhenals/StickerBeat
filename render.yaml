@@ -13,3 +13,7 @@ services:
         value: https://germanrhenals.github.io
       - key: DATA_DIR
         value: /tmp/stickerbeat
+      - key: STICKERBEAT_RENDER_CONCURRENCY
+        value: "1"
+      - key: STICKERBEAT_FFMPEG_THREADS
+        value: "1"

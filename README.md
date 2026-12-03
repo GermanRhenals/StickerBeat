@@ -114,7 +114,8 @@ Para el móvil, usa la fuente MP4 con el creador de stickers de WhatsApp.
 - Si el WebP supera el objetivo, la app reintenta con menos FPS y calidad, e incluso con un tamaño menor.
 - Los videos se normalizan a MP4 H.264/AAC para que el navegador pueda previsualizarlos y hacer *seek*.
 - La vista previa del servidor admite peticiones HTTP `Range`.
-- La app limita a 2 descargas y 2 renders simultáneos para no saturar el equipo.
+- La app limita a 2 descargas y 2 renders simultáneos para no saturar el equipo. En un servidor con poca CPU, configura `STICKERBEAT_RENDER_CONCURRENCY=1` y `STICKERBEAT_FFMPEG_THREADS=1` para reducir el consumo.
+- La exportación es asíncrona: el navegador inicia el trabajo y consulta su estado con polling. Así una generación lenta no choca con el timeout del proxy del hosting.
 
 ## Plataformas compatibles
 
@@ -145,6 +146,8 @@ Copia `.env.example` a `.env.local` si necesitas cambiar rutas:
 | `YTDLP_PATH` | Ruta explícita a `yt-dlp`. |
 | `YTDLP_COOKIES_FILE` | Ruta a un archivo de cookies en formato Netscape. |
 | `STICKERBEAT_ALLOWED_ORIGIN` | Origen de la web que puede llamar la API (se aplica al compilar el backend). |
+| `STICKERBEAT_RENDER_CONCURRENCY` | Renders simultáneos (por defecto 2; usa 1 en servidores con poca CPU). |
+| `STICKERBEAT_FFMPEG_THREADS` | Hilos por proceso de ffmpeg (vacío = automático; usa 1 en servidores con poca CPU). |
 
 Si no se indica nada, la app busca las herramientas en `.tools/` y después en el `PATH`.
 
@@ -159,7 +162,8 @@ Si no se indica nada, la app busca las herramientas en `.tools/` y después en e
 | `POST` | `/api/upload` | `multipart/form-data` con el campo `file`. |
 | `GET`/`HEAD` | `/api/media/[id]` | Video normalizado, con soporte de `Range`. |
 | `GET`/`HEAD` | `/api/thumb/[id]` | Miniatura JPEG. |
-| `POST` | `/api/export` | `{ assetId, start, end, focusX, focusY, mode, fps }` → genera la fuente con sonido, el WebP, el clip y el GIF. |
+| `POST` | `/api/export` | `{ assetId, start, end, focusX, focusY, mode, fps }` → devuelve `{ jobId }` con HTTP 202 e inicia la generación en segundo plano. |
+| `GET` | `/api/export/[jobId]` | Estado `processing`, `completed` (incluye `result`) o `failed` (incluye `error`). |
 | `GET`/`HEAD` | `/api/output/[jobId]/[file]` | Descarga `sound-sticker.mp4`, `sound-sticker.webp`, `sound-sticker.ogg`, `sticker.webp`, `clip.mp4` o `clip.gif`. Añade `?download=1` para forzar la descarga. |
 
 Los errores devuelven `{ error, code, hint? }` con un mensaje en español y, cuando aplica, una pista para resolverlo.
@@ -250,6 +254,9 @@ recursos. El disco temporal no es persistente, lo cual es suficiente para
 probar la generación, pero los archivos se pierden al reiniciar el servicio.
 Algunas plataformas bloquean descargas automáticas desde servidores gratuitos;
 si ocurre, usa la opción **Subir video**.
+El health check de Render usa `/api/ping`, que no ejecuta herramientas externas;
+`/api/health` sigue siendo la comprobación completa para la interfaz. La
+exportación es asíncrona y puede tardar varios minutos en el plan gratuito.
 Para un uso confiable, cambia el servicio a un plan con recursos adecuados.
 
 GitHub Pages no ejecuta las rutas `/api`, `yt-dlp` ni FFmpeg. Sin

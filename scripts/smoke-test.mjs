@@ -158,12 +158,40 @@ async function main() {
       mode: "cover",
       fps: 15,
     }),
-  }, 600_000);
+  }, 30_000);
   const exportBody = await exportResponse.json();
-  assert(exportResponse.ok, "POST /api/export responde 200", String(exportResponse.status));
-  if (!exportResponse.ok) throw new Error(exportBody?.error || "La exportación falló.");
+  assert(
+    exportResponse.status === 202,
+    "POST /api/export responde 202",
+    String(exportResponse.status)
+  );
+  if (exportResponse.status !== 202 || !exportBody?.jobId) {
+    throw new Error(exportBody?.error || "La exportación no se pudo iniciar.");
+  }
 
-  const result = exportBody.result;
+  let result;
+  const exportDeadline = Date.now() + 45 * 60_000;
+  for (;;) {
+    if (Date.now() > exportDeadline) {
+      throw new Error("La exportación tardó demasiado.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    const pollResponse = await fetchWithTimeout(
+      `${BASE}/api/export/${exportBody.jobId}`
+    );
+    const pollBody = await pollResponse.json();
+    if (!pollResponse.ok) {
+      throw new Error(pollBody?.error || "No se pudo consultar la exportación.");
+    }
+    if (pollBody.state === "completed") {
+      result = pollBody.result;
+      break;
+    }
+    if (pollBody.state === "failed") {
+      throw new Error(pollBody.error?.error || "La exportación falló.");
+    }
+  }
+  assert(Boolean(result?.jobId), "GET /api/export/[jobId] completa el trabajo");
   assert(
     result?.soundSticker?.width === 512,
     "Fuente con sonido 512×512",

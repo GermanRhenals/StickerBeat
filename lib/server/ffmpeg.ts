@@ -23,6 +23,17 @@ function num(value: number): string {
   return value.toFixed(4);
 }
 
+/**
+ * En hostings con muy poca CPU (por ejemplo el plan gratuito de Render),
+ * limitar los hilos de ffmpeg reduce el consumo y evita que el proceso
+ * sature al servidor Node. Sin la variable, ffmpeg usa sus valores por defecto.
+ */
+function resourceArgs(): string[] {
+  const threads = process.env.STICKERBEAT_FFMPEG_THREADS?.trim();
+  if (!threads) return [];
+  return ["-filter_threads", threads, "-threads", threads];
+}
+
 function squareFilter(
   size: number,
   mode: CropMode,
@@ -95,6 +106,7 @@ export async function renderSticker(
       toolPath("ffmpeg"),
       [
         "-y",
+        ...resourceArgs(),
         "-ss",
         num(options.start),
         "-i",
@@ -161,6 +173,7 @@ async function renderSquareVideo(
     toolPath("ffmpeg"),
     [
       "-y",
+      ...resourceArgs(),
       "-ss",
       num(options.start),
       "-i",
@@ -218,7 +231,7 @@ export function renderSoundSticker(options: RenderOptions) {
 export async function renderSoundAudio(
   options: RenderOptions & { silent?: boolean }
 ): Promise<{ file: string; bytes: number }> {
-  const args = ["-y"];
+  const args = ["-y", ...resourceArgs()];
 
   if (options.silent) {
     args.push(
@@ -289,6 +302,7 @@ export async function renderGif(options: RenderOptions): Promise<{
     toolPath("ffmpeg"),
     [
       "-y",
+      ...resourceArgs(),
       "-ss",
       num(options.start),
       "-i",

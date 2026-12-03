@@ -1,9 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ExportResult, PublicAsset } from "@/lib/shared/types";
+import type {
+  ExportJobStatus,
+  ExportResult,
+  PublicAsset,
+} from "@/lib/shared/types";
 import { MAX_STICKER_DURATION } from "@/lib/shared/constants";
-import { postJson, toErrorMessage } from "@/lib/client/api";
+import {
+  ApiClientError,
+  getJson,
+  postJson,
+  toErrorMessage,
+} from "@/lib/client/api";
 import { useHealth } from "./use-health";
 import { SourceForm } from "./source-form";
 import { Editor, type EditorOptions, type Trim } from "./editor";
@@ -13,6 +22,35 @@ import { IconAlert, IconCheck } from "./icons";
 type Step = 1 | 2 | 3;
 
 type AppError = { message: string; hint?: string; code?: string };
+
+const EXPORT_TIMEOUT_MS = 45 * 60_000;
+
+async function waitForExport(jobId: string): Promise<ExportResult> {
+  const deadline = Date.now() + EXPORT_TIMEOUT_MS;
+  let delay = 1500;
+
+  for (;;) {
+    if (Date.now() > deadline) {
+      throw new ApiClientError(
+        "La generación tardó demasiado. Prueba con un clip más corto."
+      );
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const status = await getJson<ExportJobStatus>(`/api/export/${jobId}`);
+
+    if (status.state === "completed") return status.result;
+    if (status.state === "failed") {
+      throw new ApiClientError(
+        status.error.error,
+        status.error.code,
+        status.error.hint
+      );
+    }
+
+    delay = Math.min(5000, delay + 500);
+  }
+}
 
 const STEPS: Array<{ step: Step; label: string }> = [
   { step: 1, label: "Elige el video" },
@@ -82,7 +120,7 @@ export function Studio() {
     setExporting(true);
     setError(null);
     try {
-      const data = await postJson<{ result: ExportResult }>("/api/export", {
+      const { jobId } = await postJson<{ jobId: string }>("/api/export", {
         assetId: asset.id,
         start: trim.start,
         end: trim.end,
@@ -91,7 +129,8 @@ export function Studio() {
         mode: options.mode,
         fps: options.fps,
       });
-      setResult(data.result);
+      const result = await waitForExport(jobId);
+      setResult(result);
       setStep(3);
     } catch (err) {
       setError(toErrorMessage(err));

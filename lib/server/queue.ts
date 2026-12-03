@@ -36,5 +36,13 @@ export function withLimit<T>(max: number, fn: () => Promise<T>): Promise<T> {
   });
 }
 
-export const downloadLimit = <T>(fn: () => Promise<T>) => withLimit(2, fn);
-export const renderLimit = <T>(fn: () => Promise<T>) => withLimit(2, fn);
+function envCount(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  if (!Number.isFinite(value) || value < 1) return fallback;
+  return Math.min(4, Math.round(value));
+}
+
+export const downloadLimit = <T>(fn: () => Promise<T>) =>
+  withLimit(envCount("STICKERBEAT_DOWNLOAD_CONCURRENCY", 2), fn);
+export const renderLimit = <T>(fn: () => Promise<T>) =>
+  withLimit(envCount("STICKERBEAT_RENDER_CONCURRENCY", 2), fn);
