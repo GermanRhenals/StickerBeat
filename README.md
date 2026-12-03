@@ -153,7 +153,8 @@ Si no se indica nada, la app busca las herramientas en `.tools/` y después en e
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `GET` | `/api/health` | Estado de las herramientas y límites. |
-| `POST` | `/api/resolve` | `{ "url": "..." }` → descarga y prepara el video. |
+| `POST` | `/api/resolve` | `{ "url": "..." }` → devuelve `{ jobId }` con HTTP 202 e inicia la descarga en segundo plano. |
+| `GET` | `/api/resolve/[jobId]` | Estado `processing`, `completed` (incluye `asset`) o `failed` (incluye `error`). |
 | `POST` | `/api/upload` | `multipart/form-data` con el campo `file`. |
 | `GET`/`HEAD` | `/api/media/[id]` | Video normalizado, con soporte de `Range`. |
 | `GET`/`HEAD` | `/api/thumb/[id]` | Miniatura JPEG. |
@@ -225,17 +226,20 @@ El workflow `.github/workflows/pages.yml` habilita GitHub Pages y publica la
 interfaz estática de `pages-site/` en
 `https://germanrhenals.github.io/StickerBeat/`. Para configurarlo:
 
-1. En Render, crea un **Blueprint** desde este repositorio. Render usará
+1. En **Settings → Pages → Build and deployment**, elige **Source: GitHub
+   Actions**. No uses *Deploy from a branch*: en ese modo Pages publica el
+   README con Jekyll y sobrescribe la interfaz.
+2. En Render, crea un **Blueprint** desde este repositorio. Render usará
    `render.yaml` y `Dockerfile` para desplegar el backend con Node, FFmpeg y
    yt-dlp. El Blueprint configura CORS para el dominio de Pages.
-2. Cuando el servicio termine de desplegarse, abre
+3. Cuando el servicio termine de desplegarse, abre
    `https://<tu-servicio>.onrender.com/api/health`; debe responder
    `"ok": true`.
-3. En los ajustes del repositorio de GitHub, abre **Settings → Secrets and
+4. En los ajustes del repositorio de GitHub, abre **Settings → Secrets and
    variables → Actions → Variables** y crea `STICKERBEAT_API_URL` con el
    origen del servicio de Render, por ejemplo
    `https://stickerbeat-api.onrender.com`, sin rutas ni barra final.
-4. En **Actions**, vuelve a ejecutar **Deploy StickerBeat to GitHub Pages**.
+5. En **Actions**, vuelve a ejecutar **Deploy StickerBeat to GitHub Pages**.
    El workflow pasa `STICKERBEAT_API_URL` al build como
    `NEXT_PUBLIC_API_URL`.
 
@@ -243,6 +247,8 @@ El Blueprint usa el plan gratuito de Render para pruebas: puede dormirse por
 inactividad y tardar en responder; FFmpeg también puede quedarse corto de
 recursos. El disco temporal no es persistente, lo cual es suficiente para
 probar la generación, pero los archivos se pierden al reiniciar el servicio.
+Algunas plataformas bloquean descargas automáticas desde servidores gratuitos;
+si ocurre, usa la opción **Subir video**.
 Para un uso confiable, cambia el servicio a un plan con recursos adecuados.
 
 GitHub Pages no ejecuta las rutas `/api`, `yt-dlp` ni FFmpeg. Sin
