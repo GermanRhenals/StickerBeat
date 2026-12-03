@@ -152,6 +152,7 @@ Si no se indica nada, la app busca las herramientas en `.tools/` y después en e
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
+| `GET` | `/api/ping` | Señal mínima sin procesos externos, usada por el health check de Render. |
 | `GET` | `/api/health` | Estado de las herramientas y límites. |
 | `POST` | `/api/resolve` | `{ "url": "..." }` → devuelve `{ jobId }` con HTTP 202 e inicia la descarga en segundo plano. |
 | `GET` | `/api/resolve/[jobId]` | Estado `processing`, `completed` (incluye `asset`) o `failed` (incluye `error`). |

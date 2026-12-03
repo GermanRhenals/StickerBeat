@@ -7,7 +7,7 @@ services:
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ping
     envVars:
       - key: STICKERBEAT_ALLOWED_ORIGIN
         value: https://germanrhenals.github.io
